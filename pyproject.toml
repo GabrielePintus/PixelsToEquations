@@ -1,0 +1,37 @@
+[project]
+name = "pixels-to-equations"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch>=2.6",
+  "lightning>=2.5",
+  "jsonargparse[signatures]>=4.39",
+  "wandb>=0.19",
+  "numpy>=2",
+  "scipy",
+  "pillow>=11",
+  "pylance>=0.30",
+  "pyarrow",
+  "pyyaml",
+  "safetensors",
+  "matplotlib",
+  "tqdm",
+  "torchcodec>=0.16",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pysr==2.4.1",
+    "pytest",
+    "ruff",
+    "scikit-learn>=1.10.0",
+    "tabulate>=0.10.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
