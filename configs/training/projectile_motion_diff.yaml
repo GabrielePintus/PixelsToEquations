@@ -1,0 +1,136 @@
+# Global seed for Lightning, model initialization and training.
+seed_everything: 0
+
+trainer:
+  # Run directory, hardware and precision
+  default_root_dir: outputs/projectile_motion
+  accelerator: auto
+  devices: 1
+  precision: bf16-mixed
+
+  # Stop after max_steps regardless of epoch count.
+  max_steps: 50_000
+  max_epochs: -1
+  gradient_clip_val: 1.0
+
+  # Validate at fixed batch intervals across epoch boundaries.
+  val_check_interval: 1000
+  check_val_every_n_epoch: null
+
+  # Send training metrics to W&B and keep checkpoints local.
+  log_every_n_steps: 25
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args:
+      project: PixelsToEquations
+      group: projectile_motion
+      job_type: train
+      name: cnn-ctx2-diff-z16-ar5-fereg-steinsoftbudget-seed0
+      tags: [context2, frame_difference, exploration, exploitation, fereg, steinsoftbudget]
+      log_model: false
+
+  callbacks:
+    # Select the best checkpoint by validation NMSE.
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: best
+        monitor: val/nmse
+        mode: min
+        save_on_train_epoch_end: false
+        enable_version_counter: false
+
+    # Keep periodic snapshots for latent trajectory analysis.
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: 'step_{step:05d}'
+        auto_insert_metric_name: false
+        save_top_k: -1
+        every_n_train_steps: 2000
+        save_on_train_epoch_end: false
+
+    # Refresh the resume checkpoint even when validation NMSE increases.
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: last
+        save_top_k: 1
+        save_on_train_epoch_end: false
+        enable_version_counter: false
+
+    # Fixed frame samples for TwoNN and position and velocity probes.
+    - class_path: pixels_to_equations.evaluation.diagnostics.RepresentationDiagnostics
+      init_args:
+        train_samples: 4096
+        val_samples: 2048
+        probe: true
+
+model:
+  # Previous RGB, current RGB, then signed current minus previous RGB.
+  encoder:
+    class_path: pixels_to_equations.models.CNNEncoder
+    init_args:
+      image_size: 112
+      context_frames: 2
+      frame_difference: true
+      difference_scale: 1.0
+      channels: [16, 32, 64, 64]
+      groups: 8
+      bottleneck_channels: 16
+      latent_dim: 16
+
+  # The residual MLP receives one latent vector per rollout step.
+  predictor:
+    class_path: pixels_to_equations.models.MLPPredictor
+    init_args:
+      latent_dim: 16
+      hidden_dims: [64, 64, 64]
+      residual: true
+      output_std: 0.001
+
+  # One AdamW optimizer throughout. The remaining fraction is exploitation.
+  weight_decay: 0.0001
+  exploration_fraction: 0.5
+
+  # Exploration. Pooled quadratic FEReg and a full-phase cosine decay.
+  regularizer:
+    class_path: pixels_to_equations.models.FEReg
+    init_args:
+      temperature: 1.0
+      ridge: 0.1
+      min_bandwidth: 1.0e-6
+  weight: 0.0005
+  lr: 5.0e-4
+  final_lr: 5.0e-5
+  decay_start_fraction: 0.0
+
+  # Ramp the predictor ratio linearly across exploration.
+  predictor_lr_ratio_start: 0.0
+  predictor_lr_ratio_end: 1.0
+  predictor_lr_warmup_fraction: 1.0
+
+  # Exploitation. Soft covariance trace budget and equal rates for both networks.
+  exploitation_regularizer:
+    class_path: pixels_to_equations.models.SteinSoftBudget
+    init_args:
+      entropy_weight: 0.008
+      budget_weight: 0.01
+      ridge: 0.1
+  exploitation_weight: 1.0
+  exploitation_lr: 1.0e-4
+  exploitation_final_lr: 1.0e-5
+
+data:
+  # Lance dataset and batch loading
+  root: data/projectile_motion
+  batch_size: 128
+  num_workers: 4
+  pin_memory: true
+
+  # Each predictor step advances by frame_skip frames.
+  # Set rollout_steps to 1 for direct prediction.
+  context_frames: 2
+  frame_skip: 1
+  rollout_steps: 5
+
+  # Fixed validation subset and sampling seed
+  validation_clips: 8192
+  seed: 0
