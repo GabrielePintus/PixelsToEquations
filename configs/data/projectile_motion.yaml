@@ -1,0 +1,33 @@
+environment: projectile_motion
+output: data/projectile_motion
+seed: 0
+families: 2500
+replicas: 1
+steps: 128
+fps: 30
+fractions: [0.7, 0.15, 0.15]
+workers: 4
+
+# Unit square, origin at bottom left. Time in seconds.
+# Sample initial ranges uniformly, then retain fully visible flights.
+system:
+  gravity: 0.24
+  x: [0.08, 0.92]
+  y: [0.08, 0.5]
+  vx: [-0.20, 0.20]
+  vy: [0.32, 0.64]
+  margin: 0.08
+
+# Radius in final image pixels.
+renderer:
+  width: 112
+  height: 112
+  supersampling: 4
+  radius: 4.0
+  background: [255, 255, 255]
+  color: [37, 99, 235]
+
+storage:
+  format: webp
+  lossless: true
+  method: 4
