@@ -4,56 +4,27 @@ import argparse
 import shlex
 from pathlib import Path
 
-CACHES = {
-    "lotka_volterra": "1250ecacb6/latents/webp_last",
-    "projectile_motion": "9f27fc980e/latents/last",
-}
-# Preserve the original sweep and the ablations that index its three conditions.
-CASES = (
-    ("lotka_volterra", 1, CACHES["lotka_volterra"]),
-    ("lotka_volterra", 2, CACHES["lotka_volterra"]),
-    ("projectile_motion", 2, CACHES["projectile_motion"]),
+from pixels_to_equations.experiments import (
+    ORIGINAL,
+    SEEDS,
+    SWEEPS,
+    WIDTHS,
+    Experiment,
+    cases,
+    settings,
+    sweep_folder,
 )
-SWEEPS = ("original", "affine", "mlp")
-WIDTHS = range(1, 9)
-SEEDS = (0, 1, 2)
-CONTEXTS = (1, 2, 3)
+
+# Compatibility with the original benchmark and cluster launchers.
+CACHES = Experiment.load(
+    Path(__file__).resolve().parents[1] / "configs/experiments/reference.yaml"
+).caches
+CASES = tuple((s, k, CACHES[s]) for s, k in ORIGINAL)
 
 
-def cases(sweep):
-    if sweep == "original":
-        return CASES
-    return tuple((s, k, cache) for s, cache in CACHES.items() for k in CONTEXTS)
-
-
-def sweep_folder(stage, sweep):
-    root = Path("outputs") / stage
-    return root / "predictive" if sweep == "original" else root / "unified" / sweep
-
-
-def settings(sweep, system, context, cache):
-    """Shared Lightning options for training and checkpoint evaluation."""
-    data = {
-        "cache": f"outputs/{system}/{cache}",
-        "context_frames": context,
-        "max_context_frames": 2 if sweep == "original" else max(CONTEXTS),
-        "frame_skip": 4,
-        "horizon": 16,
-        "eval_horizon": 30 if sweep == "original" else 29,
-    }
-    model = {"input_dim": context * 16, "encoder": "mlp", "predictor": "mlp"}
-    if sweep != "original":
-        model.update(
-            predictor="linear" if sweep == "affine" else "mlp",
-            weight_decay=1e-4,
-            predictor_weight_decay=1e-4,
-        )
-    return data, model
-
-
-def commands(sweep, width, seeds, output):
+def commands(sweep, width, seeds, output, caches=CACHES):
     for seed in seeds:
-        for system, context, cache in cases(sweep):
+        for system, context, cache in cases(sweep, caches):
             data, model = settings(sweep, system, context, cache)
             name = f"{system}-ctx{context}-q{width}-seed{seed}"
             label = "predictive" if sweep == "original" else f"unified-{sweep}"
@@ -75,6 +46,9 @@ def commands(sweep, width, seeds, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--sweep", choices=SWEEPS, default="original")
+    parser.add_argument(
+        "--experiment", type=Path, help="Cache and output paths for an affine sweep"
+    )
     parser.add_argument("--width", type=int, choices=WIDTHS)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
@@ -82,9 +56,15 @@ def main():
     args, extra = parser.parse_known_args()
     if args.width is None and not args.dry_run:
         parser.error("Choose --width or preview the grid with --dry-run")
-    output = args.output or sweep_folder("reduction", args.sweep)
+    experiment = Experiment.load(args.experiment) if args.experiment else None
+    if experiment and (args.sweep != "affine" or args.output):
+        parser.error("--experiment requires --sweep affine and supplies the output path")
+    output = (
+        experiment.reducers if experiment else args.output or sweep_folder("reduction", args.sweep)
+    )
+    caches = experiment.caches if experiment else CACHES
     for width in WIDTHS if args.width is None else [args.width]:
-        for command in commands(args.sweep, width, args.seeds, output):
+        for command in commands(args.sweep, width, args.seeds, output, caches):
             command.extend(extra)
             if args.dry_run:
                 print(shlex.join(["python", "scripts/train_reduction.py", *command]))

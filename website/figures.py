@@ -37,7 +37,9 @@ def line(points, color, width=1, extra=""):
 
 
 def circle(x, y, r, color, extra=""):
-    return f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r}" fill="{color}" {extra}/>'.replace(" />", "/>")
+    return f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r}" fill="{color}" {extra}/>'.replace(
+        " />", "/>"
+    )
 
 
 def use_katex_fonts():
@@ -121,7 +123,12 @@ def features(z):
         _, width, height, n = stages[i][:4]
         c, r = cells[i]
         du, dv = width / n, height / n
-        return [(c * du, r * dv), ((c + 2) * du, r * dv), ((c + 2) * du, (r + 2) * dv), (c * du, (r + 2) * dv)]
+        return [
+            (c * du, r * dv),
+            ((c + 2) * du, r * dv),
+            ((c + 2) * du, (r + 2) * dv),
+            (c * du, (r + 2) * dv),
+        ]
 
     for i, (x, width, height, n, fill, layers) in enumerate(stages):
         _, y = origin(i)
@@ -139,7 +146,9 @@ def features(z):
             u, v = width * j / n, height * j / n
             # Square ends: the lines stop exactly at the outline instead of crossing it.
             for a, b in (((u, 0), (u, height)), ((0, v), (width, v))):
-                parts.append(line([a, b], "#1f4f8f", 0.7, grid).replace('linecap="round"', 'linecap="butt"'))
+                parts.append(
+                    line([a, b], "#1f4f8f", 0.7, grid).replace('linecap="round"', 'linecap="butt"')
+                )
         if i < 3:
             patch = patch_of(i)
             parts.append(line([*patch, patch[0]], "#c26630", 0.9, 'style="fill:#ffbf83"'))

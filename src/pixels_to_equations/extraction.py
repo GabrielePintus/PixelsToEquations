@@ -1,6 +1,5 @@
 """Export dense sequences without loading predictor weights into the encoder."""
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -11,6 +10,7 @@ from safetensors.torch import save_file
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
+from .artifacts import sha256
 from .data.dataset import Clips, collate_clips, decode_batch
 
 
@@ -40,11 +40,12 @@ def extract(
     metadata = {
         "checkpoint": str(checkpoint.resolve()),
         "step": saved["global_step"],
-        "sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+        "sha256": sha256(checkpoint),
         "dtype": "bfloat16",
         "context_frames": data["context_frames"],
         "frame_skip": data.get("frame_skip", 1),
         "shapes": {},
+        "split_sha256": {},
     }
     for split in ("train", "val", "test"):
         clips = Clips(
@@ -80,6 +81,7 @@ def extract(
             },
             out / f"{split}.safetensors",
         )
+        metadata["split_sha256"][split] = sha256(out / f"{split}.safetensors")
         metadata["shapes"][split] = list(latents.shape)
         metadata["dataset"] = clips.metadata
     (out / "metadata.json").write_text(json.dumps(metadata, indent=2))

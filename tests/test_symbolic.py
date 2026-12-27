@@ -12,7 +12,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 def test_symbolic_windows_match_reducer_validation_starts(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from compare_symbolic import window_indices
+    from pixels_to_equations.discovery.symbolic import window_indices
 
     q = np.arange(2 * 124).reshape(2, 124)
     rows = q[window_indices(2, 124)]
@@ -24,7 +24,7 @@ def test_symbolic_windows_match_reducer_validation_starts(monkeypatch):
 
 def test_symbolic_objectives_are_independent(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from compare_symbolic import objective, template
+    from pixels_to_equations.discovery.symbolic import objective, template
 
     q = np.random.default_rng(42).standard_normal((12, 31, 2))
     x, y, _ = objective(q, None, "direct")
@@ -46,7 +46,7 @@ def test_symbolic_objectives_are_independent(monkeypatch):
 
 def test_symbolic_replay_adds_residual_once_and_updates_simultaneously(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from evaluate_symbolic import parse_increments, rollout
+    from pixels_to_equations.discovery.rollout import parse_increments, rollout
 
     _, delta = parse_increments("d0 = #2; d1 = -1.0 * #1", 2)
     q = np.array([[1.0, 2.0], [3.0, 4.0]])
@@ -56,7 +56,7 @@ def test_symbolic_replay_adds_residual_once_and_updates_simultaneously(monkeypat
 
 def test_direct_search_caches_only_matching_observations(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from compare_symbolic import fit_frontier
+    from pixels_to_equations.discovery.symbolic import fit_frontier
 
     calls = []
 
@@ -87,7 +87,7 @@ def test_direct_search_caches_only_matching_observations(monkeypatch, tmp_path):
 
 def test_unified_sweep_keeps_all_four_starts_at_29_steps(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from compare_symbolic import window_indices
+    from pixels_to_equations.discovery.symbolic import window_indices
 
     frames = np.tile(np.arange(8, 128), (2, 1))
     idx = window_indices(*frames.shape, skip=4, horizon=29)
@@ -117,7 +117,7 @@ def test_discovery_uses_selected_run_and_refuses_mismatched_metadata(monkeypatch
 
 def test_direct_selection_replays_actual_horizon_without_refitting(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    import report_discovery as report
+    from pixels_to_equations.discovery import report
 
     obs = np.tile(np.arange(30)[None, :, None], (4, 1, 2)).astype(float)
     with pytest.raises(FileNotFoundError):
@@ -147,8 +147,8 @@ def test_direct_selection_replays_actual_horizon_without_refitting(monkeypatch, 
 @pytest.mark.parametrize("sine_first", [True, False])
 def test_direct_sine_centering_is_coordinate_independent(monkeypatch, sine_first):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from evaluate_symbolic import parse_increments, rollout
-    from report_discovery import center_phases, display_equation
+    from pixels_to_equations.discovery.report import center_phases, display_equation
+    from pixels_to_equations.discovery.rollout import parse_increments, rollout
 
     parts = ["-sin(0.123456789 * (#1 - 1) + 0.2 * #2)", "0.1 * #2"]
     if not sine_first:
@@ -165,8 +165,8 @@ def test_direct_sine_centering_is_coordinate_independent(monkeypatch, sine_first
 
 def test_centering_declines_nonlinear_phase_or_singular_system(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from evaluate_symbolic import parse_increments, rollout
-    from report_discovery import center_phases
+    from pixels_to_equations.discovery.report import center_phases
+    from pixels_to_equations.discovery.rollout import parse_increments, rollout
 
     x = np.ones((5, 2))
     for eq in ["d0 = sin(#1 * #2); d1 = #1", "d0 = sin(#1); d1 = #1"]:
@@ -177,7 +177,8 @@ def test_centering_declines_nonlinear_phase_or_singular_system(monkeypatch):
 def test_only_two_frame_context_groups_distinct_real_modes(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
     import sympy as sp
-    from report_discovery import affine_spectrum, modal_result
+
+    from pixels_to_equations.discovery.report import affine_spectrum, modal_result
 
     a, b, c, d = sp.symbols("q0:4")
     updates = [a / 2 + 1, b / 4, -d, c]

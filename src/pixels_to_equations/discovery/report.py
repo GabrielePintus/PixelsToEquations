@@ -6,10 +6,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import sympy as sp
-from compare_symbolic import fit_frontier, load_windows, teacher_increments, window_indices
-from evaluate_symbolic import metrics, parse_increments, rollout, validated_map
 
 from pixels_to_equations.evaluation.modal import modal_form
+
+from .rollout import metrics, parse_increments, rollout, validated_map
+from .symbolic import fit_frontier, load_windows, teacher_increments, window_indices
 
 
 def candidates(train, run, folder, seeds):
@@ -99,8 +100,8 @@ def center_phases(increments, initial, forecast):
     }
 
 
-def evaluate_system(system, run, out, seeds):
-    model, data, windows = load_windows(run)
+def evaluate_system(system, run, out, seeds, train_windows=4096):
+    model, data, windows = load_windows(run, train_windows=train_windows)
     train, val = windows["train"], windows["val"]
     winner, maps = candidates(train, run, out / system, seeds)
     validation = data.windows["val"]
@@ -339,14 +340,30 @@ def report(scores, systems, out):
     (out / "report.md").write_text("\n".join(lines))
 
 
-def evaluate(runs, out, seeds):
+def evaluate(runs, out, seeds, train_windows=4096):
     scores, curves, equations, systems = [], [], [], {}
     for system, run in runs.items():
-        rows, points, maps, systems[system] = evaluate_system(system, run, out, seeds)
+        rows, points, maps, systems[system] = evaluate_system(
+            system, run, out, seeds, train_windows
+        )
         scores.extend(rows)
         curves.extend(points)
         equations.extend(maps)
     scores, curves = pd.DataFrame(scores), pd.DataFrame(curves)
+    if (out / "test/frozen.json").exists():
+        # A replay must never replace a frozen selection, even with a different seed list.
+        previous = json.loads((out / "test/frozen.json").read_text())["systems"]
+        if previous != json.loads((out / "selected.json").read_text()):
+            raise ValueError("Selected equations disagree with the frozen manifest")
+        for system, result in systems.items():
+            for key in ("run", "increments", "selected_seed", "training_windows"):
+                if result[key] != previous[system][key]:
+                    raise ValueError("Frozen selection changed. Use another output directory.")
+        pd.testing.assert_frame_equal(
+            pd.read_csv(out / "scores.csv"), scores, check_dtype=False, rtol=1e-6, atol=1e-9
+        )
+        print("Verified frozen validation scores and selected equations.")
+        return
     scores.to_csv(out / "scores.csv", index=False)
     curves.to_csv(out / "curves.csv", index=False)
     pd.DataFrame(equations).to_csv(out / "equations.csv", index=False)

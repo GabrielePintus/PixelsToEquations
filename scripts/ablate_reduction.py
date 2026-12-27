@@ -35,7 +35,7 @@ def commands(task, output, decay, predictor_decay, seeds):
             "model.latent_dim": width,
             "model.weight_decay": decay,
             "model.predictor_weight_decay": predictor_decay,
-            "data.cache": f"outputs/{system}/{cache}",
+            "data.cache": cache,
             "data.context_frames": context,
             "seed_everything": seed,
             "data.seed": seed,

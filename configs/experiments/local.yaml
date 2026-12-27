@@ -1,0 +1,8 @@
+# Paths relative to the repository root. Set these to the two dense exports.
+caches:
+  lotka_volterra: outputs/lotka_volterra/latents/last
+  projectile_motion: outputs/projectile_motion/latents/last
+
+# Keep new training and discovery separate from the reference run.
+reducers: outputs/experiments/local/reducers
+evaluation: outputs/experiments/local/evaluation

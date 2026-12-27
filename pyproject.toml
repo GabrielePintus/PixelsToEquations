@@ -1,6 +1,9 @@
 [project]
 name = "pixels-to-equations"
 version = "0.1.0"
+description = "Predictive representations and symbolic dynamics from video"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "torch>=2.6",
@@ -8,6 +11,8 @@ dependencies = [
   "jsonargparse[signatures]>=4.39",
   "wandb>=0.19",
   "numpy>=2",
+  "pandas>=2",
+  "sympy>=1.13",
   "scipy",
   "pillow>=11",
   "pylance>=0.30",
@@ -35,3 +40,6 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint.isort]
+known-third-party = ["wandb"]

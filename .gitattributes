@@ -1,0 +1,6 @@
+# Preserve the original byte streams for the reference manifest.
+reference/*.csv -text whitespace=cr-at-eol
+reference/*.json -text
+*.npz binary
+*.onnx binary
+*.rgb binary

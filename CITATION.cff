@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite this software and the accompanying extended abstract if you use the experiments."
+title: "From Pixels to Equations"
+type: software
+authors:
+  - family-names: Pintus
+    given-names: Gabriele Gavino
+  - family-names: Ansuini
+    given-names: Alessio
+repository-code: "https://github.com/GabrielePintus/PixelsToEquations"
+license: MIT

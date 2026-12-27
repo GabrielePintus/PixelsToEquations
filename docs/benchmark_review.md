@@ -70,7 +70,7 @@ Use the largest vertical gap below the line joining the first and last points in
 
 The decision depends on scale and sweep endpoints. On raw NMSE the same full-sample choices hold, but the projectile width is four in only 1,495 of 2,000 paired draws. With the current grid an interior elbow cannot select three frames or width eight. Extend the grid if performance is still improving substantially there. This is a retrospective check on three training seeds. Fix the rule before the next benchmark.
 
-Run `uv run python scripts/check_elbows.py 2192847` to regenerate the [elbow plot](../outputs/evaluation/unified/affine/2192847/elbows.png) from the saved validation errors and frame caches.
+After restoring the reference archive and re-scoring the reducers into a separate directory, run `uv run python scripts/check_elbows.py --input outputs/replayed-selection` to regenerate the [elbow plot](results/elbows.png) from the saved validation errors and frame caches.
 
 ## 2. Linear dynamics in learned coordinates
 

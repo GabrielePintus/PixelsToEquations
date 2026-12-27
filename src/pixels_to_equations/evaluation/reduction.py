@@ -52,7 +52,7 @@ class ReductionDiagnostics(L.Callback):
 
         train, val = encode("train"), encode("val")
         metrics = self.probe(data, train, val)
-        eigen = torch.linalg.eigvalsh(torch.cov(val.T)).clamp_min(0)
+        eigen = torch.linalg.eigvalsh(torch.atleast_2d(torch.cov(val.T))).clamp_min(0)
         metrics.update(spectrum_metrics(eigen))
         metrics["latent/min_variance"] = eigen[0]
         if self.twonn_samples:

@@ -48,14 +48,18 @@ def commands(args):
 
 
 def run(command):
-    from train_dysib import train
-
+    import torch
     import wandb
+    from train_dysib import train
 
     try:
         cli = train(command)
         tr = cli.trainer
         path = Path(tr.checkpoint_callback.dirpath).parent
+
+        saved = torch.load(path / "checkpoints/last.ckpt", map_location="cpu", weights_only=True)
+        if saved["global_step"] != tr.global_step:
+            raise ValueError(f"Stale final checkpoint in {path}")
         mi = float(tr.callback_metrics["val/mi_bits"])
         if not math.isfinite(mi):
             raise ValueError(f"Nonfinite final validation score in {path}")

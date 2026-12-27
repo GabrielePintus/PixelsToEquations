@@ -27,7 +27,11 @@ trainer:
         filename: best
         monitor: val/mi_bits
         mode: max
-        save_last: true
+        enable_version_counter: false
+    # Refresh the final checkpoint even if validation MI stopped improving.
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: last
         enable_version_counter: false
 
 model:

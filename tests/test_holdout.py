@@ -45,7 +45,7 @@ def test_holdout_uses_validation_timing_and_training_variance(tmp_path):
 
 def test_bootstrap_keeps_starts_and_forecasts_paired(monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from evaluate_holdout import paired_endpoint_intervals
+    from pixels_to_equations.discovery.holdout import paired_endpoint_intervals
 
     rng = np.random.default_rng(7)
     observed, forecast = rng.normal(size=(2, 30, 2))
@@ -60,7 +60,7 @@ def test_bootstrap_keeps_starts_and_forecasts_paired(monkeypatch):
 
 def test_freeze_rejects_modified_checkpoint(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    from evaluate_holdout import freeze
+    from pixels_to_equations.discovery.holdout import freeze
 
     out = tmp_path / "symbolic"
     out.mkdir()
@@ -68,7 +68,14 @@ def test_freeze_rejects_modified_checkpoint(monkeypatch, tmp_path):
     (run / "checkpoints").mkdir(parents=True)
     checkpoint = run / "checkpoints/best.ckpt"
     checkpoint.write_bytes(b"selected")
-    for path in ["selection.csv", "symbolic/scores.csv", "metadata.json", "train.safetensors"]:
+    for path in [
+        "selection.csv",
+        "symbolic/scores.csv",
+        "metadata.json",
+        "train.safetensors",
+        "val.safetensors",
+        "test.safetensors",
+    ]:
         (tmp_path / path).touch()
     data = {"cache": str(tmp_path), "context_frames": 1, "frame_skip": 4, "eval_horizon": 29}
     (run / "config.yaml").write_text(json.dumps({"data": data, "model": {"latent_dim": 2}}))
@@ -76,6 +83,12 @@ def test_freeze_rejects_modified_checkpoint(monkeypatch, tmp_path):
     (out / "selected.json").write_text(json.dumps({"example": info}))
     runs = {"example": run}
     assert freeze(runs, out) == freeze(runs, out)
+    for split in ("val", "test"):
+        path = tmp_path / f"{split}.safetensors"
+        path.write_bytes(b"changed")
+        with pytest.raises(ValueError, match="Checksum mismatch"):
+            freeze(runs, out)
+        path.write_bytes(b"")
     checkpoint.write_bytes(b"other")
     with pytest.raises(ValueError, match="Inputs changed"):
         freeze(runs, out)

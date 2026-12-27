@@ -9,10 +9,10 @@ import numpy as np
 import pandas as pd
 import torch
 import yaml
-from compare_symbolic import window_indices
 from safetensors.torch import load_file
 
 from pixels_to_equations.data.latent_pairs import LatentPairs, matched_histories
+from pixels_to_equations.discovery.symbolic import window_indices
 from pixels_to_equations.models.dysib import DySIB
 from pixels_to_equations.models.reduction import PredictiveAutoencoder
 

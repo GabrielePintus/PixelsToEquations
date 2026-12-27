@@ -86,6 +86,7 @@ class TrainingCLI(LightningCLI):
             params = trainer.logger.init_args
             run_id = params.id or run_id
             params.id = run_id
+        print(f"JEPA outputs in {Path(trainer.default_root_dir) / run_id}", flush=True)
         for callback in trainer.callbacks or []:
             if callback.class_path.endswith("ModelCheckpoint"):
                 callback.init_args.dirpath = str(

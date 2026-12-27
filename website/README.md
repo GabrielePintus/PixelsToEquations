@@ -49,3 +49,10 @@ Rebuild Figures 1 to 5 with `uv run python website/figures.py` from the reposito
 After `npm ci` in `website/` stages the KaTeX fonts, rebuild the two architecture diagrams with `uv run python website/architecture.py` from the repository root. The SVGs store math as outlines so the labels also render offline. The JEPA diagram shows the squared distance between the predicted and observed embeddings. The autoencoder diagram shows the squared distance between the predicted and observed histories. Both layouts use frames 0, 4 and 8 from projectile validation trajectory 16. The enlarged ball markers follow the centers measured from the images. Embeddings come from the frozen validation cache. The JEPA and autoencoder forecasts come from the last JEPA checkpoint and the selected reducer checkpoint, respectively. All embedding strips share one magnitude scale. The four-dimensional states share a separate scale.
 
 The abstract summarizes the current experiments. The BibTeX entry is provisional. Neither the review manuscript nor a poster is included.
+
+## GitHub Pages
+
+The manual **Publish research page** workflow builds the locked dependencies,
+tests the coordinates, and deploys only `website/public/`. Select GitHub
+Actions as the Pages source before launching it. Ordinary pushes run the
+checks without publishing a site.

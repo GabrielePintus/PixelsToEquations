@@ -24,7 +24,7 @@ class ReductionCLI(LightningCLI):
         if getattr(trainer.logger, "class_path", "").endswith("WandbLogger"):
             params = trainer.logger.init_args
             enc, pred = f"enc-{model.encoder}", f"pred-{model.predictor}"
-            source = Path(data.cache).parents[1].name
+            source = Path(data.cache).resolve().parent.parent.name
             params.name = params.name or (
                 f"reduce-{source}-{enc}-{pred}-q{model.latent_dim}"
                 f"-h{data.horizon}-skip{data.frame_skip}-seed{config.seed_everything}"

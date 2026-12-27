@@ -1,6 +1,5 @@
 """Evaluate the frozen discovery result on test videos, without training or selection."""
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -9,11 +8,13 @@ import numpy as np
 import pandas as pd
 import sympy as sp
 import yaml
-from compare_symbolic import load_windows, teacher_increments, window_indices
-from evaluate_symbolic import metrics, parse_increments, rollout
-from report_discovery import title_for
 
+from pixels_to_equations.artifacts import sha256, verify
 from pixels_to_equations.evaluation.modal import ModalMap
+
+from .report import title_for
+from .rollout import metrics, parse_increments, rollout
+from .symbolic import load_windows, teacher_increments, window_indices
 
 
 def freeze(runs, out):
@@ -21,6 +22,7 @@ def freeze(runs, out):
     maps = json.loads((out / "selected.json").read_text())
     if maps.keys() != runs.keys():
         raise ValueError("The symbolic selection and reducer sweep cover different systems")
+    splits = []
     files = [out.parent / "selection.csv", out / "selected.json", out / "scores.csv"]
     for system, run in runs.items():
         info = maps[system]
@@ -38,6 +40,7 @@ def freeze(runs, out):
         if expected != actual:
             raise ValueError(f"Frozen map disagrees with the reducer for {system}")
         cache = Path(data["cache"])
+        splits.extend([cache / "val.safetensors", cache / "test.safetensors"])
         files.extend(
             [
                 config_path,
@@ -46,7 +49,9 @@ def freeze(runs, out):
                 cache / "train.safetensors",
             ]
         )
-    hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
+    # Freeze the selected model first. Pin evaluation inputs separately so
+    # historical selections retain their original manifest and checksums.
+    hashes = {str(path): sha256(path) for path in files}
     manifest = {"sha256": hashes, "systems": maps}
     dest = out / "test" / "frozen.json"
     dest.parent.mkdir(exist_ok=True)
@@ -56,7 +61,21 @@ def freeze(runs, out):
                 f"Inputs changed since test evaluation. Preserve {dest} and its scores."
             )
     else:
-        dest.write_text(json.dumps(manifest, indent=2) + "\n")
+        with dest.open("x") as stream:
+            stream.write(json.dumps(manifest, indent=2) + "\n")
+    split_file = dest.with_name("splits.json")
+    if split_file.exists():
+        recorded = json.loads(split_file.read_text())
+        if set(recorded) != {str(p) for p in splits}:
+            raise ValueError("Frozen split paths changed")
+        for path in splits:
+            verify(path, recorded[str(path)])
+    else:
+        if (dest.parent / "scores.csv").exists():
+            raise ValueError("Missing split checksums for existing results. Restore splits.json.")
+        values = {str(p): sha256(p) for p in splits}
+        with split_file.open("x") as stream:
+            stream.write(json.dumps(values, indent=2) + "\n")
     return maps
 
 
@@ -272,9 +291,16 @@ def evaluate(runs, out):
     )
     if scores.validation_r2.isna().any():
         raise ValueError("Missing validation scores for the frozen selection")
-    scores.to_csv(folder / "scores.csv", index=False)
-    differences.to_csv(folder / "paired.csv", index=False)
-    curves.to_csv(folder / "curves.csv", index=False)
+    files = {"scores.csv": scores, "paired.csv": differences, "curves.csv": curves}
+    for name, frame in files.items():
+        path = folder / name
+        if path.exists():
+            pd.testing.assert_frame_equal(
+                pd.read_csv(path), frame, check_dtype=False, rtol=1e-5, atol=1e-7
+            )
+    for name, frame in files.items():
+        if not (folder / name).exists():
+            frame.to_csv(folder / name, index=False)
     plot(curves, folder)
     report(scores, differences, folder)
     print(scores.to_string(index=False))

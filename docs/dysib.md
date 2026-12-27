@@ -81,7 +81,7 @@ uv run python scripts/check_dysib_overlap.py outputs/benchmarks/dysib/report
 
 The [overlap check](../scripts/check_dysib_overlap.py) replays the final checkpoints on CPU. Within each validation batch it cyclically permutes the newest target image across examples while preserving the other images and posterior noise. CPU sampling gives slightly different unperturbed scores from the GPU. At two frames and width four, the Lotka–Volterra score fell from 5.66 to −27.76 bits and the projectile score fell from 8.80 to −359.91 bits. All 12 checked cells fell below zero. This falsifies the narrow explanation that these scores ignore the new image entirely. The altered target can also be internally inconsistent. A negative contrastive lower bound under this perturbation is neither negative mutual information nor a measure of how much dynamics the model recovered.
 
-[Validation curves](../outputs/benchmarks/dysib/report/curves.png) · [Run-level results](../outputs/benchmarks/dysib/report/runs.csv) · [Overlap check](../outputs/benchmarks/dysib/report/overlap.csv)
+[Validation curves](results/dysib/report/curves.png) · [Run-level results](results/dysib/report/runs.csv) · [Overlap check](results/dysib/report/overlap.csv)
 
 ## Forecasting the same physical observables
 
@@ -115,4 +115,4 @@ The two configurations below were selected by the Pixels to Equations sweep. We 
 
 **Limits.** DySIB saw standardized 28 × 28 grayscale images for six epochs (1,104 updates) and used the last checkpoint. Our pipeline used a pretrained 112 × 112 RGB JEPA and the best validation checkpoint from 5,000 reducer updates. This pilot compares the resulting checkpoints. A method comparison needs matched visual information, comparable training budgets including JEPA training, consistent checkpoint selection and multiple seeds. Evaluate each method's selected context and width as well as fixed pairs. Apply the same symbolic search budget to both sets of encoded observations before comparing equations on fresh trajectories. No symbolic fits or test evaluation were run in this pilot.
 
-[Grid plot](../outputs/benchmarks/dysib/comparison/comparison.png) · [Paired scores and selection metrics](../outputs/benchmarks/dysib/comparison/paired.csv) · [All controls](../outputs/benchmarks/dysib/comparison/scores.csv) · [Per-horizon scores](../outputs/benchmarks/dysib/comparison/curves.csv)
+[Grid plot](results/dysib/comparison/comparison.png) · [Paired scores and selection metrics](results/dysib/comparison/paired.csv) · [All controls](results/dysib/comparison/scores.csv)

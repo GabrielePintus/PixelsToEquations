@@ -1,0 +1,7 @@
+# Original 112 × 112 affine sweep, archived separately from new experiments.
+caches:
+  lotka_volterra: outputs/lotka_volterra/1250ecacb6/latents/webp_last
+  projectile_motion: outputs/projectile_motion/9f27fc980e/latents/last
+
+reducers: outputs/reduction/unified/affine/2192847
+evaluation: outputs/evaluation/unified/affine/2192847

@@ -6,7 +6,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from safetensors.torch import load_file
-from sweep_reduction import CACHES, CONTEXTS, settings, sweep_folder
+from sweep_reduction import CACHES
+
+from pixels_to_equations.experiments import CONTEXTS, settings, sweep_folder
 
 
 def elbow(errors):
@@ -69,8 +71,11 @@ def panel(ax, x, y, selected, title, xlabel):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sweep", nargs="?", type=int, default=2192847)
+    parser.add_argument(
+        "--input", type=Path, help="Directory holding the re-scored validation errors"
+    )
     args = parser.parse_args()
-    base = sweep_folder("evaluation", "affine") / str(args.sweep)
+    base = args.input or sweep_folder("evaluation", "affine") / str(args.sweep)
     fig, axes = plt.subplots(2, 2, figsize=(10, 6.5), layout="constrained")
     for row, (system, cache) in enumerate(CACHES.items()):
         config, _ = settings("affine", system, 1, cache)

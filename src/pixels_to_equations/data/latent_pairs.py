@@ -11,6 +11,7 @@ import torch
 from safetensors.torch import load_file
 from torch.utils.data import DataLoader, Dataset
 
+from pixels_to_equations.artifacts import same_dataset, verify
 from pixels_to_equations.evaluation.diagnostics import physical_states
 
 
@@ -73,7 +74,9 @@ class LatentPairs(L.LightningDataModule):
         if meta["context_frames"] != 1 or h.frame_skip < 1:
             raise ValueError("Expected a single-frame JEPA cache and positive frame_skip")
         checkpoint_name = Path(meta.get("checkpoint", f"{cache.name}.ckpt")).name
-        checkpoint = cache.parents[1] / "checkpoints" / checkpoint_name
+        checkpoint = cache.parent.parent / "checkpoints" / checkpoint_name
+        if not checkpoint.is_file() and meta.get("checkpoint"):
+            checkpoint = Path(meta["checkpoint"])
         if (
             checkpoint.is_file()
             and hashlib.sha256(checkpoint.read_bytes()).hexdigest() != meta["sha256"]
@@ -83,7 +86,7 @@ class LatentPairs(L.LightningDataModule):
         states = None
         if h.root is not None:
             root = Path(h.root)
-            if meta["dataset"] != json.loads((root / "metadata.json").read_text()):
+            if not same_dataset(meta["dataset"], json.loads((root / "metadata.json").read_text())):
                 raise ValueError(
                     "The cached embeddings and probe labels belong to different datasets"
                 )
@@ -98,7 +101,10 @@ class LatentPairs(L.LightningDataModule):
         # windows as validation. Fitting and selection never open the test cache.
         evaluation = "test" if stage == "test" else "val"
         for split in ("train", evaluation):
-            batch = load_file(cache / f"{split}.safetensors")
+            path = cache / f"{split}.safetensors"
+            if "split_sha256" in meta:
+                verify(path, meta["split_sha256"][split])
+            batch = load_file(path)
             z = batch["latents"].float()
             ids = batch["family_id"].numpy()
             expected = np.flatnonzero(np.array(meta["dataset"]["splits"]) == split)

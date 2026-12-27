@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,8 +15,7 @@ from pixels_to_equations.models.reduction import PredictiveAutoencoder
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "website/public/models"
-sys.path.insert(0, str(ROOT / "scripts"))
-from evaluate_symbolic import parse_increments
+from pixels_to_equations.discovery.rollout import parse_increments
 
 
 def load(info):

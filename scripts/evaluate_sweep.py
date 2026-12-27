@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from sweep_reduction import CACHES, CONTEXTS, SEEDS, SWEEPS, WIDTHS, cases, settings, sweep_folder
+from sweep_reduction import CACHES
 
 from pixels_to_equations.data.latent_pairs import LatentPairs
 from pixels_to_equations.evaluation.diagnostics import linear_probe
@@ -16,6 +16,16 @@ from pixels_to_equations.evaluation.sufficiency import (
     predictive_context_width,
     predictive_dimension,
     selection_stability,
+)
+from pixels_to_equations.experiments import (
+    CONTEXTS,
+    SEEDS,
+    SWEEPS,
+    WIDTHS,
+    Experiment,
+    cases,
+    settings,
+    sweep_folder,
 )
 from pixels_to_equations.models.reduction import PredictiveAutoencoder
 
@@ -27,8 +37,8 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def run_paths(root, system, context, sweep="original"):
-    data, model = settings(sweep, system, context, CACHES[system])
+def run_paths(root, system, context, sweep="original", caches=CACHES):
+    data, model = settings(sweep, system, context, caches[system])
     for width in WIDTHS:
         for seed in SEEDS:
             name = f"{system}-ctx{context}-q{width}-seed{seed}"
@@ -107,16 +117,20 @@ def joint_selection(system, grid, results, tolerance=0.01):
     }
 
 
-def evaluate(root, output, probes, sweep="original"):
+def evaluate(root, output, probes, sweep="original", caches=CACHES):
+    if (output / "symbolic/test/frozen.json").exists():
+        raise ValueError(
+            "This selection has already been tested. Choose a new evaluation directory."
+        )
     output.mkdir(parents=True, exist_ok=True)
     results, summaries, probe_rows = [], [], []
     grids = {}
-    for system, context, cache in cases(sweep):
+    for system, context, cache in cases(sweep, caches):
         case = f"{system}-ctx{context}"
         args, _ = settings(sweep, system, context, cache)
         data = LatentPairs(**args)
         data.setup("fit")
-        runs = list(run_paths(root, system, context, sweep))
+        runs = list(run_paths(root, system, context, sweep, caches))
         errors = []
         for width, seed, path in runs:
             by_video, initial = score(load_model(path), data)
@@ -161,18 +175,18 @@ def evaluate(root, output, probes, sweep="original"):
     write_csv(output / "dimensions.csv", summaries)
     if sweep != "original":
         selections = []
-        for system in CACHES:
+        for system in caches:
             grid = np.stack([grids[system, k] for k in CONTEXTS])
             selections.append(joint_selection(system, grid, results))
             print("Joint selection", selections[-1])
         write_csv(output / "selection.csv", selections)
     if probes:
         # Only after selection do we open the physical states.
-        for system, context, cache in cases(sweep):
+        for system, context, cache in cases(sweep, caches):
             args, _ = settings(sweep, system, context, cache)
             data = LatentPairs(**args, root=f"data/{system}")
             data.setup("fit")
-            for width, seed, path in run_paths(root, system, context, sweep):
+            for width, seed, path in run_paths(root, system, context, sweep, caches):
                 for key, value in probe(load_model(path), data).items():
                     probe_rows.append(
                         {
@@ -188,11 +202,20 @@ def evaluate(root, output, probes, sweep="original"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path)
+    parser.add_argument("root", type=Path, nargs="?")
+    parser.add_argument("--experiment", type=Path)
     parser.add_argument("--sweep", choices=SWEEPS, default="original")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--probes", action="store_true")
     args = parser.parse_args()
     torch.set_num_threads(2)
-    output = args.output or sweep_folder("evaluation", args.sweep)
-    evaluate(args.root, output, args.probes, args.sweep)
+    if args.experiment:
+        if args.root or args.sweep != "affine":
+            parser.error("--experiment requires --sweep affine and supplies the reducer directory")
+        e = Experiment.load(args.experiment)
+        evaluate(e.reducers, args.output or e.evaluation, args.probes, args.sweep, e.caches)
+    else:
+        if not args.root:
+            parser.error("Provide a reducer directory or --experiment")
+        output = args.output or sweep_folder("evaluation", args.sweep)
+        evaluate(args.root, output, args.probes, args.sweep)

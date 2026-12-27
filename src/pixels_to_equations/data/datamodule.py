@@ -22,6 +22,8 @@ class VideoData(L.LightningDataModule):
         seed: int = 0,
     ):
         super().__init__()
+        if batch_size < 2:
+            raise ValueError("Training with Stein regularization requires at least two clips")
         if rollout_steps < 1:
             raise ValueError("Training requires at least one future target")
         self.save_hyperparameters()
@@ -47,11 +49,15 @@ class VideoData(L.LightningDataModule):
 
     def loader(self, data, shuffle):
         workers = self.hparams.num_workers
+        if shuffle and len(data) < 2:
+            raise ValueError("Training requires at least two clips")
         return DataLoader(
             data,
             batch_size=self.hparams.batch_size,
             collate_fn=collate_clips,
             shuffle=shuffle,
+            # Keep partial batches except for singletons, which have no Stein neighbors.
+            drop_last=shuffle and len(data) % self.hparams.batch_size == 1,
             num_workers=workers,
             persistent_workers=workers > 0,
             multiprocessing_context="spawn" if workers else None,

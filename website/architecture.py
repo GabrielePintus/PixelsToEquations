@@ -250,7 +250,7 @@ class Diagram:
         self.label(out, 184, "Predicted", BLUE)
         gap = 100 if self.mobile else 114
         self.path(f"M{x} 248V284H{mid - gap} M{mid + gap} 284H{out}V248", loss=True)
-        self.label(mid, 261, "Forecast error", LOSS)
+        self.label(mid, 261, "Prediction error", LOSS)
         self.math(
             mid,
             291,
