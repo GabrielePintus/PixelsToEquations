@@ -32,7 +32,7 @@ Portable checkpoint files have their own hashes. The original selection hashes r
 
 ## Notebooks and poster
 
-For the four [notebooks](../notebooks/) also generate both video datasets using the [two generation commands](../README.md#1-generate-data-and-train-the-jepas). Use the repository's Python 3.12 kernel. Notebook cells load the reference models and replay the recorded searches locally.
+For the four [notebooks](../notebooks/) also generate both video datasets using the [two generation commands](../docs/workflow.md#1-generate-data-and-train-the-jepas). Use the repository's Python 3.12 kernel. Notebook cells load the reference models and replay the recorded searches locally.
 
 The poster command produces PDFs and 300 dpi PNGs under `outputs/evaluation/unified/affine/2192847/poster/`. See the [caption guide](../docs/protocol.md#figure-captions).
 

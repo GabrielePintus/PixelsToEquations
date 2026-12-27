@@ -1,6 +1,6 @@
 # Data generation and JEPA training
 
-The [main workflow](../README.md#train-new-models) uses the single-frame CNN for both systems.
+The [main workflow](workflow.md) uses the single-frame CNN for both systems.
 The stacked and late-fusion models below are alternative projectile experiments.
 Run commands from the repository root.
 

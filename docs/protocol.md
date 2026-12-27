@@ -1,6 +1,6 @@
 # Discovery protocol
 
-The [reproduction guide](../README.md) gives the commands for new experiments and the reference archive.
+Follow the [training guide](workflow.md) to run new experiments or the [reference guide](../reference/README.md) to replay the reported results.
 The reference run uses a 16-dimensional encoder. Its scores should be compared only with models evaluated in the same representation. The earlier 64-dimensional experiments have different targets.
 
 ## Select context length and bottleneck width together

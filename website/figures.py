@@ -373,6 +373,31 @@ def interventions():
     save("shifts", parts, 422, 260)
 
 
+def overview():
+    """Combine the four website panels into one self-contained README figure."""
+    panels = [
+        ("video", "Input video"),
+        ("features", "Visual encoder"),
+        ("state", "Predictive state"),
+        ("forecast", "Symbolic forecast"),
+    ]
+    parts = ['<rect width="100%" height="100%" rx="14" fill="white"/>']
+    for i, (name, label) in enumerate(panels):
+        x = 14 + i * 278
+        panel = (OUT / f"{name}.svg").read_text().strip()
+        parts.append(panel.replace("<svg ", f'<svg x="{x}" y="15" width="220" height="170" ', 1))
+        parts.append(
+            f'<text x="{x + 110}" y="214" text-anchor="middle" font-family="system-ui,sans-serif" '
+            f'font-size="20" font-weight="600">{label}</text>'
+        )
+        if i:
+            parts.append(
+                f'<path d="M{x - 46} 100h34m-8 -8 8 8-8 8" stroke="#71839a" stroke-width="2.5" '
+                'stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+            )
+    save("overview", parts, 1082, 236)
+
+
 @torch.inference_mode()
 def main():
     OUT.mkdir(exist_ok=True)
@@ -396,6 +421,7 @@ def main():
     features(batch["latents"][k, 8].float().numpy())
     state(Q, k)
     forecast(Q[k, :117])
+    overview()
     dimension_curves()
     curves()
     interventions()

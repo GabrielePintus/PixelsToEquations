@@ -1,6 +1,6 @@
 # RQ1 · How much history and how many predictive coordinates?
 
-Compare the [predictive-sufficiency sweep](../README.md#select-context-length-and-bottleneck-width-together) with the conditional information sweeps in [Martini et al., section III.2](https://arxiv.org/html/2604.24662v3#S3.SS2). The first question is whether information saturates. If it does, ask where the plateau begins. A high score alone cannot identify the physical state.
+Compare the [predictive-sufficiency sweep](protocol.md#select-context-length-and-bottleneck-width-together) with the conditional information sweeps in [Martini et al., section III.2](https://arxiv.org/html/2604.24662v3#S3.SS2). The first question is whether information saturates. If it does, ask where the plateau begins. A high score alone cannot identify the physical state.
 
 ## Reproduction
 

@@ -6,7 +6,7 @@ Focused literature review for the Lotka–Volterra and projectile experiments ·
 
 **Recommendation.** Compare against **DySIB** for history and dimension selection, **Neural State Variables** for geometric state discovery, **DelayKoop** for history and linear dynamics, **SINDy autoencoders** for joint discovery, **discrete SINDy** for the equation fit alone and **Symbolic Pregression** for direct discovery from projectile footage. Add a matched affine fit before any new training. The most informative result would be a favorable trade-off between history, dimension, expression complexity and forecast error on a shared observable.
 
-[Sortable source list and implementation links](benchmark_methods.csv) · [Current selection rule](../src/pixels_to_equations/evaluation/sufficiency.py) · [Current discovery protocol](../README.md#discover-equations-from-the-selected-affine-reducers)
+[Sortable source list and implementation links](benchmark_methods.csv) · [Current selection rule](../src/pixels_to_equations/evaluation/sufficiency.py) · [Current discovery protocol](protocol.md#discover-equations-from-the-selected-affine-reducers)
 
 ## What the present numbers establish
 

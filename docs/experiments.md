@@ -1,6 +1,6 @@
 # Earlier experiments and controls
 
-These commands document the development experiments. Some depend on historical run IDs or cluster directories outside the reference archive. Use the [main workflow](../README.md) to reproduce the reported results.
+These commands document the development experiments. Some depend on historical run IDs or cluster directories outside the reference archive. Use the [main workflow](workflow.md) to train new models or the [reference guide](../reference/README.md) to reproduce the reported results.
 
 ## Reduce frozen projectile embeddings
 
