@@ -54,8 +54,7 @@ button {
     box-shadow 0.16s;
 }
 button,
-a,
-summary {
+a {
   touch-action: manipulation;
 }
 button:hover {
@@ -444,19 +443,6 @@ thead {
 #results td:last-child {
   font-weight: 800;
 }
-#meaning .full-equations {
-  margin-top: 20px;
-  border-block: 1px solid var(--line);
-}
-#meaning .full-equations summary {
-  min-height: 46px;
-  padding: 8px 0;
-  color: var(--blue);
-  font: 650 15px/1.5 Manrope, sans-serif;
-}
-#meaning .full-equations .display {
-  margin: 4px auto 18px;
-}
 .acceleration {
   margin-block: 26px;
 }
@@ -520,7 +506,6 @@ footer a {
 .tabs,
 .panelhead,
 .playback,
-summary,
 footer,
 .systems,
 .switch,
@@ -533,7 +518,6 @@ footer,
 }
 .tabs,
 .panelhead,
-summary,
 footer {
   justify-content: space-between;
 }
@@ -595,12 +579,9 @@ footer {
 .input {
   border-right: 1px solid var(--line);
 }
-.panelhead,
-summary {
+.panelhead {
   padding: 17px 23px;
   min-height: 70px;
-}
-.panelhead {
   border-bottom: 1px solid #efeff5;
 }
 .live h3 {
@@ -797,26 +778,9 @@ body.projectile #canvas:active {
 #inside {
   border-bottom: 1px solid var(--line);
 }
-summary {
-  list-style: none;
-  cursor: pointer;
-  font-weight: 700;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-.fold {
-  font-size: 22px;
-  line-height: 1;
-  color: #74778d;
-}
-details[open] .fold {
-  transform: rotate(180deg);
-}
 #pipeline {
   display: grid;
   grid-template-columns: 0.92fr 1fr 2fr;
-  border-top: 1px solid var(--line);
   padding: 22px 0 25px;
 }
 #pipeline > div {
@@ -855,10 +819,9 @@ h4 {
   margin-top: 12px;
 }
 #formula {
-  font-size: 13px;
   overflow-x: auto;
-  padding: 2px 0;
-  overflow-wrap: anywhere;
+  overflow-y: hidden;
+  padding: 5px 0;
 }
 #state {
   display: grid;
@@ -881,8 +844,7 @@ h4 {
     gap: 0;
     padding: 4px;
   }
-  .panelhead,
-  summary {
+  .panelhead {
     padding-inline: 16px;
   }
   .switch button {
@@ -955,8 +917,7 @@ h4 {
     font-size: 15px;
     gap: 6px;
   }
-  .panelhead,
-  summary {
+  .panelhead {
     padding: 11px 12px;
     min-height: 53px;
   }
@@ -1106,9 +1067,6 @@ h4 {
   .fitted {
     font-size: clamp(12px, 3.6vw, 16px);
   }
-  #meaning .full-equations [data-system="pm"] {
-    font-size: clamp(11px, 3.25vw, 16px);
-  }
   .charts {
     display: grid;
   }
@@ -1174,14 +1132,6 @@ h4 {
     break-inside: avoid;
   }
 }
-#basis {
-  width: fit-content;
-  max-width: 100%;
-  margin-top: 10px;
-}
-#basis button {
-  white-space: nowrap;
-}
 #state span {
   white-space: nowrap;
 }
@@ -1198,16 +1148,10 @@ h4 {
   #formula {
     font-size: clamp(11px, 3cqw, 14px);
   }
-  #formula.wrapped {
-    font-size: clamp(11px, 3.8cqw, 14px);
-  }
 }
 @media (max-width: 1050px) {
   #state {
     font-size: 11px;
-  }
-  #basis button {
-    padding-inline: 7px;
   }
 }
 @media (max-width: 930px) {

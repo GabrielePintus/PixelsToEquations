@@ -16,7 +16,6 @@ let key = "lv",
   result,
   baseline,
   mode = "series",
-  view = "simplified",
   selected = 0,
   step = 0;
 let points,
@@ -133,6 +132,7 @@ async function choose(k) {
     "encoding",
   ])
     $(id).replaceChildren();
+  $("pipeline").querySelector(".term-key").replaceChildren();
   status("Loading model");
   setMode(lv ? "series" : "plane");
   reset();
@@ -329,14 +329,10 @@ canvas.onlostpointercapture =
     () => {
       drag = null;
     };
-function trajectory() {
-  if (view === "raw") return result.path;
-  return view === "simplified" ? result.simplified : result.visual;
-}
 
 function inspect() {
   const { z, visual } = result;
-  const { labels, note } = coordinates(key, view);
+  const { labels, note } = coordinates(key, "simplified");
   const scale = Math.max(...z.map(Math.abs), 0.001);
   $("bars").innerHTML = z
     .map(
@@ -355,7 +351,7 @@ function inspect() {
     .join("");
   $("encoding").textContent =
     key === "lv" ? "16 features from one RGB image." : "16 features per frame, earlier first.";
-  $("state").innerHTML = trajectory()[0]
+  $("state").innerHTML = result.simplified[0]
     .map(
       (v, i) => '<span style="--tone:' + colors[i] + '">' + labels[i] + " " + fmt(v, 3) + "</span>",
     )
@@ -366,34 +362,12 @@ function inspect() {
     (key === "lv" ? "Change since reset, in dots: " : "Change since reset, in pixels (approx.): ") +
     change.map((v, i) => (key === "lv" ? v + " " + names[i] : names[i] + " " + v)).join(", ");
   if (!$("formula").hasChildNodes()) {
-    renderFormula();
+    katex.render(equations(key, model.spec, "simplified"), $("formula"));
+    renderTermKey($("pipeline").querySelector(".term-key"), key, "simplified");
     $("interpretation").textContent = note;
   }
 }
-function renderFormula() {
-  const target = $("formula");
-  const wrap = key === "pm" && view !== "simplified" && target.clientWidth < 520;
-  if (target.hasChildNodes() && target.classList.contains("wrapped") === wrap) return;
-  target.classList.toggle("wrapped", wrap);
-  const tex = equations(key, model.spec, view, wrap);
-  katex.render(tex, target);
-  renderTermKey($("pipeline").querySelector(".term-key"), key, view);
-}
-new ResizeObserver(() => {
-  if (result) renderFormula();
-}).observe($("formula"));
-const views = $("basis").querySelectorAll("button");
-for (const button of views) {
-  button.onclick = () => {
-    view = button.dataset.view;
-    for (const option of views) press(option, option === button);
-    $("formula").replaceChildren();
-    if (result) {
-      inspect();
-      paint();
-    }
-  };
-}
+
 const svgPath = (points) => "M" + points.map((p) => p.join(",")).join(" L");
 function paint() {
   if (!result) return;
@@ -402,8 +376,8 @@ function paint() {
     flight = plane && key === "pm";
   const values = flight
     ? visual.map((v) => [balls[1].x + v[0] - visual[0][0], 112 - balls[1].y + v[1] - visual[0][1]])
-    : trajectory();
-  const names = flight ? ["x", "y"] : coordinates(key, view).labels;
+    : result.simplified;
+  const names = flight ? ["x", "y"] : coordinates(key, "simplified").labels;
   $("legend").innerHTML = names
     .map(
       (name, i) =>

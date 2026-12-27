@@ -12,15 +12,11 @@ Open [the demo](http://127.0.0.1:8077). The server binds to loopback and serves 
 
 ## Experiments
 
-- **Lotka–Volterra** — Select a color by name and click the canvas to add a particle. Click a nearby dot to erase it, or use the plus and minus controls. Each population is limited to 20–112 dots. Both raw coordinates mix information from the two populations.
+- **Lotka–Volterra** — Select a color by name and click the canvas to add a particle. Click a nearby dot to erase it, or use the plus and minus controls. Each population is limited to 20–112 dots. Both centered coordinates mix information from the two populations.
 - **Projectile motion** — Move the blue marker to translate both observations. Move the teal marker to adjust the earlier observation relative to the current one. Arrow controls make finer edits. The markers represent two separate blue-ball input images four frames apart. The inferred flight path is anchored at the current position. Its scale comes from local perturbations.
-- **Inside the model** shows the initial embedding, the model coordinates, the change in approximate visual units since reset and the update equations. The article and demo share an equation renderer. It shows three significant figures and uses scientific notation for coefficients below 0.1 in absolute value. The simplified views highlight the opposing feedback behind the Lotka–Volterra cycle and the terms governing displacement in each projectile mode. The visually grounded views highlight population effects and components of motion in image coordinates. Raw equations have no interpretive colors. The time series and scrubber use all 29 full-precision symbolic updates.
+- **Inside the model** shows the visual embedding, the initial state, the change in approximate visual units since reset and the simplified equations. The initial state, time series and Lotka–Volterra phase plane use the same simplified coordinates. The demo displays three significant figures and uses full precision for all 29 symbolic updates.
 
-Under **Discovered equations**, switch between three descriptions of the same forecast. The initial state, time series and Lotka–Volterra phase plane follow the selected coordinates. Changing views preserves the current frame and the projectile flight path.
-
-- **Simplified** (default) centers Lotka–Volterra at its learned equilibrium and separates projectile motion into two independent pairs. Each pair consists of a coordinate and its four-frame change. These modes have no assigned physical units.
-- **Raw** shows the symbolic increments fitted in the predictive coordinates.
-- **Visually grounded** uses responses to image edits to express the state in approximate visual units. For Lotka–Volterra these are blue and orange dot offsets from equilibrium. For projectile motion these are position and displacement offsets from the training mean. The flight path uses position changes anchored to the current ball.
+For Lotka–Volterra, we center the two coordinates at the learned equilibrium. For projectile motion, we separate the state into two independent pairs, each consisting of a coordinate and its four-frame change. Neither transformation uses simulator labels. The flight path and the changes since reset use a separate calibration based on image edits.
 
 Run `node --test coordinates.test.mjs` from this directory to check the equation rendering and verify that both coordinate changes preserve every update.
 

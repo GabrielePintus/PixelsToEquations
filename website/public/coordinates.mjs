@@ -1,4 +1,4 @@
-// Coordinate changes act on the same trajectory, so switching views never restarts inference.
+// The simplified equations and visual readouts describe the same forecast.
 const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
 export function rollout(key, spec, q) {
   const path = [q];

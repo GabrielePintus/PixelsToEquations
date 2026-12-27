@@ -10,9 +10,9 @@
     />
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="vendor/katex.min.css" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
     <script defer src="vendor/katex.min.js"></script>
-    <script type="module" src="article.js"></script>
+    <script type="module" src="article.js?v=2"></script>
   </head>
   <body>
     <header id="top">
@@ -359,20 +359,28 @@
             </p>
             <h3>Lotka–Volterra</h3>
             <p>
-              Erasing one dot at a time produced two groups of responses that matched the dot
-              colors on all 640 edits across 32 validation videos (Figure 4). We use the average response
-              to each color to measure deviations from equilibrium in units of blue prey
+              We erased one dot at a time and measured how the visual encoder’s 16-dimensional
+              embedding changed. We grouped the edits by the direction of this change, without
+              using color. Two groups emerged, one for blue dots and one for orange dots.
+              On 32 validation videos, grouping by embedding change and grouping by dot color
+              agreed on all 640 edits.
+            </p>
+            <p>
+              The two colors also have distinct effects on the two-dimensional state used
+              in the equations (Figure 4). We use the average effect of each color to measure
+              deviations from equilibrium in units of blue prey
               (<span class="math">B</span>) and orange predators (<span class="math">O</span>).
             </p>
             <figure class="column-figure">
               <img
                 src="figures/particles.svg"
                 width="422" height="260"
-                alt="The change in the learned state separates into two groups corresponding to the two colors."
+                alt="Both colors have positive Δq₀. Blue dots have negative Δq₁ and orange dots have positive Δq₁."
               />
               <figcaption>
-                <strong>Figure 4.</strong> Change in the learned state when one dot is erased
-                (original minus edited). The responses form two groups that match the dot colors.
+                <strong>Figure 4.</strong> Each point shows the original state minus the state
+                after erasing one dot. Its color matches the erased dot. The two colors have
+                opposite effects on <span class="math">q_1</span>.
               </figcaption>
             </figure>
             <div class="display fitted" data-system="lv" data-view="compact"></div>
@@ -387,23 +395,22 @@
               <span class="math">\varepsilon_O</span> include each population’s response
               to its own abundance and the nonlinear part of the fitted sine.
             </p>
-            <details class="full-equations">
-              <summary>Full Lotka–Volterra equations<span class="fold" aria-hidden="true">⌄</span></summary>
-              <div class="display fitted" data-system="lv" data-view="grounded"></div>
-            </details>
             <p class="note">
               All dots have the same size, so these edits cannot distinguish counting from
               measuring colored area.
             </p>
             <h3>Projectile motion</h3>
             <p>
-              Shifting both frames together changes the ball’s position. Shifting them in
-              opposite directions changes its apparent motion. These two patterns emerged
-              from random image translations (Figure 5). We used them to express the state as position
-              <span class="math">(x,y)</span> and displacement
-              <span class="math">(d_x,d_y)</span> relative to their training means.
-              Across 256 validation videos, correlations with image measurements ranged
-              from 0.970 to 0.997.
+              Does the model distinguish where the ball is from how far it moved?
+              We took two images four frames apart, applied small random shifts to each
+              image and measured how the four learned variables changed.
+            </p>
+            <p>
+              The model responded most strongly to <strong>relative shifts</strong> (Figure 5).
+              Moving the ball one pixel left in the earlier image and one pixel right in the
+              later image adds two pixels to its horizontal displacement. The response was
+              weaker for <strong>shared shifts</strong>. Moving the ball one pixel right in
+              both images changes its position but leaves its displacement unchanged.
             </p>
             <figure class="column-figure">
               <img
@@ -412,11 +419,24 @@
                 alt="The earlier and later frame weights have the same sign for one pattern and opposite signs for the other."
               />
               <figcaption>
-                <strong>Figure 5.</strong> Weights of the earlier and later frame in the two
-                response patterns. Both frames move together in one pattern and in opposite
-                directions in the other. The overall signs are arbitrary.
+                <strong>Figure 5.</strong> The two patterns recovered from random edits.
+                Opposite signs indicate a relative shift (blue), and matching signs indicate
+                a shared shift (orange).
               </figcaption>
             </figure>
+            <p>
+              We used shared shifts to calibrate position <span class="math">(x,y)</span>.
+              To isolate displacement <span class="math">(d_x,d_y)</span>, we shifted only
+              the earlier image so the current position stayed fixed. All four coordinates
+              are in pixels relative to their training means.
+            </p>
+            <p>
+              We then located the ball’s center in two unedited frames from each of 256 validation
+              videos. We measured position in the later frame and displacement by subtracting
+              the earlier position from the later one. Correlations with the inferred coordinates
+              were 0.993 for <span class="math">x</span>, 0.988 for <span class="math">y</span>,
+              0.970 for <span class="math">d_x</span> and 0.997 for <span class="math">d_y</span>.
+            </p>
             <div class="display fitted" data-system="pm" data-view="compact"></div>
             <div class="term-key" role="group" aria-label="Components of projectile motion"></div>
             <p>
@@ -429,10 +449,6 @@
               its equation, including any offsets. These terms explain how acceleration varies
               with position and motion.
             </p>
-            <details class="full-equations">
-              <summary>Full projectile equations<span class="fold" aria-hidden="true">⌄</span></summary>
-              <div class="display fitted" data-system="pm" data-view="grounded"></div>
-            </details>
             <table class="acceleration">
               <caption>
                 <strong>Table 2.</strong> Mean acceleration in pixels per step squared.
@@ -537,11 +553,8 @@
                 </div>
               </section>
             </div>
-            <details id="inside" class="panel" open>
-              <summary>
-                <h3>Inside the model</h3>
-                <span class="fold">⌄</span>
-              </summary>
+            <section id="inside" class="panel">
+              <h3 class="panelhead">Inside the model</h3>
               <div id="pipeline">
                 <div>
                   <h4>Visual embedding</h4>
@@ -555,23 +568,12 @@
                 </div>
                 <div>
                   <h4>Discovered equations</h4>
-                  <div class="switch" id="basis" role="group" aria-label="Equation coordinates">
-                    <button data-view="raw" aria-pressed="false">Raw</button>
-                    <button data-view="simplified" aria-pressed="true">Simplified</button>
-                    <button data-view="grounded" aria-pressed="false">Visually grounded</button>
-                  </div>
                   <div id="formula"></div>
                   <div class="term-key" role="group" aria-label="Equation terms"></div>
                   <p id="interpretation" aria-live="polite"></p>
                 </div>
               </div>
-            </details>
-            <figcaption>
-              <strong>Figure 6.</strong> Switch coordinates to rewrite the same forecast. The
-              equations display rounded coefficients. The projectile view overlays two observations
-              and anchors the estimated flight path at the current position. Large edits may take
-              the model beyond the examples it saw during training.
-            </figcaption>
+            </section>
           </figure>
         </section>
         <section class="prose" id="citation">

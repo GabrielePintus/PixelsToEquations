@@ -337,14 +337,7 @@ def interventions():
     )
     for x, y, i in data["effects"]:
         parts.append(circle(62 + x * 3150, 116 - y * 940, 2.4, [BLUE, ORANGE][i]))
-    parts.extend(
-        [
-            "</g>",
-            text(95, 65, "Orange dots", f'fill="{ORANGE}"'),
-            text(306, 178, "Blue dots", f'fill="{BLUE}"'),
-            "</g>",
-        ]
-    )
+    parts.extend(["</g>", "</g>"])
     save("particles", parts, 422, 260)
     parts = [opened]
     for i in range(-2, 3):

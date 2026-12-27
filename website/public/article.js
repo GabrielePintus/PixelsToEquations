@@ -10,15 +10,7 @@ for (const key of ["lv", "pm"]) {
         const view = node.dataset.view ?? "simplified";
         const legend = node.nextElementSibling;
         if (legend?.matches(".term-key")) renderTermKey(legend, key, view);
-        let wrapped;
-        function render() {
-          const wrap = key === "pm" && view === "grounded" && node.clientWidth < 735;
-          if (wrap === wrapped) return;
-          wrapped = wrap;
-          katex.render(equations(key, spec, view, wrap), node, { displayMode: true });
-        }
-        render();
-        if (view === "grounded" && key === "pm") new ResizeObserver(render).observe(node);
+        katex.render(equations(key, spec, view), node, { displayMode: true });
       }
     })
     .catch((error) => {
@@ -49,7 +41,10 @@ const observer = new IntersectionObserver(
   (entries) => {
     if (entries.some((entry) => entry.isIntersecting)) {
       observer.disconnect();
-      import("./app.js").catch((error) => {
+      // Keep the lazy demo on the same revision as the article and its markup.
+      const demoScript = new URL("./app.js", import.meta.url);
+      demoScript.search = new URL(import.meta.url).search;
+      import(demoScript.href).catch((error) => {
         document.getElementById("status").textContent = "Demo unavailable. Reload to retry.";
         console.error(error);
       });

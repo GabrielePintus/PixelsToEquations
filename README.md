@@ -10,8 +10,7 @@
   <a href="https://gabrielepintus.github.io/PixelsToEquations/">Website</a> &nbsp;·&nbsp;
   <a href="docs/protocol.md">Method</a> &nbsp;·&nbsp;
   <a href="reference/README.md">Reproduce</a> &nbsp;·&nbsp;
-  <a href="docs/workflow.md">Train</a> &nbsp;·&nbsp;
-  <a href="CITATION.cff">Cite</a>
+  <a href="docs/workflow.md">Train</a>
 </p>
 
 ![Lotka–Volterra video frames pass through a visual encoder. The learned state traces an orbit, and symbolic equations forecast its two coordinates.](website/public/figures/overview.svg)
@@ -36,6 +35,17 @@ Replay both forecasts on CPU with Python 3.12 and [uv](https://docs.astral.sh/uv
 ```bash
 uv sync --locked
 uv run python scripts/verify_reference.py
+```
+
+## Citation
+
+```bibtex
+@unpublished{pintusFromPixelsToEquations,
+  title  = {From Pixels to Equations: Discovering Dynamical Structure
+            in Joint-Embedding Predictive Architectures},
+  author = {Pintus, Gabriele Gavino and Ansuini, Alessio},
+  note   = {Extended abstract submitted to NLDL 2027}
+}
 ```
 
 ---
