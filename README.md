@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://gabrielepintus.github.io/PixelsToEquations/">Website</a> &nbsp;·&nbsp;
   <a href="docs/protocol.md">Method</a> &nbsp;·&nbsp;
   <a href="reference/README.md">Reproduce</a> &nbsp;·&nbsp;
   <a href="docs/workflow.md">Train</a> &nbsp;·&nbsp;
