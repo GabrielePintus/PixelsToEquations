@@ -1,0 +1,52 @@
+seed_everything: 0
+
+trainer:
+  # Reference optimization budget, one device and full precision for Gaussian scores.
+  default_root_dir: outputs/benchmarks/dysib/runs
+  accelerator: auto
+  devices: 1
+  precision: 32-true
+  max_epochs: 300
+  gradient_clip_val: 1.0
+  num_sanity_val_steps: 0
+
+  # Scalar logging only. The CLI supplies the run name and system group.
+  log_every_n_steps: 25
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args:
+      project: PixelsToEquations
+      job_type: benchmark
+      tags: [rq1, dysib]
+      log_model: false
+
+  # Preserve the final model as well as the best validation checkpoint.
+  callbacks:
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: best
+        monitor: val/mi_bits
+        mode: max
+        save_last: true
+        enable_version_counter: false
+
+model:
+  # Pinned external implementation and bottleneck size.
+  source: outputs/dependencies/dysib
+  latent_dim: 2
+
+  # Adam and compression penalty on both posterior distributions.
+  lr: 0.0001
+  gamma: 0.01
+
+data:
+  # Preprocessed frames. Only the training and validation splits are read.
+  cache: outputs/benchmarks/dysib/cache/lotka_volterra/L28
+  context_frames: 2
+  max_context_frames: 3
+  frame_skip: 4
+  disjoint: false
+
+  # Fixed number of negatives in each estimate across the entire grid.
+  batch_size: 1024
+  validation_batches: 8

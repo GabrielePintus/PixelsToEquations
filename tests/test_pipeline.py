@@ -48,10 +48,10 @@ def test_cpu_pipeline(tmp_path):
     assert image.tobytes() == raw.tobytes()
     assert not Clips(data, "train", packed=True).packed
     dense = Clips(data, "train", rollout_steps=0)
-    direct = Clips(data, "train", context_frames=2, frame_skip=4, rollout_steps=1)
+    direct = Clips(data, "train", context_frames=2, frame_skip=3, rollout_steps=1)
     # The last window in video 0 ends at its last frame.
-    assert torch.equal(direct[2][1], torch.cat([dense[6][0], dense[7][0]]))
-    assert torch.equal(direct[3][0, :3], dense[8][0])
+    assert torch.equal(direct[1][1], torch.cat([dense[4][0], dense[7][0]]))
+    assert torch.equal(direct[2][0, :3], dense[8][0])
     config = yaml.safe_load((ROOT / "configs/training/lotka_volterra.yaml").read_text())
     config["data"].update(root=str(data), num_workers=0, batch_size=4)
     config["trainer"].update(
@@ -144,7 +144,7 @@ def test_optional_jpeg_packing(tmp_path):
             "replicas": 1,
         }
     )
-    direct = Clips(data, "train", context_frames=2, frame_skip=4, rollout_steps=1, packed=True)
+    direct = Clips(data, "train", context_frames=2, frame_skip=3, rollout_steps=1, packed=True)
     # Duplicate clips and overlapping context windows must survive packing in order.
     indices = [3, 0, 1, 0]
     packed = direct.read_batch(indices, packed=True)

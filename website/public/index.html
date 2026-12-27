@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>From Pixels to Equations — Gabriele Gavino Pintus and Alessio Ansuini</title>
+    <meta
+      name="description"
+      content="Discovering dynamical structure from video with joint-embedding predictive architectures and symbolic regression. Explore two interactive experiments."
+    />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="vendor/katex.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="vendor/katex.min.js"></script>
+    <script type="module" src="article.js"></script>
+  </head>
+  <body>
+    <header id="top">
+      <h1>
+        From Pixels to Equations<span
+          >Discovering Dynamical Structure in <br />Joint&#8209;Embedding Predictive
+          Architectures</span
+        >
+      </h1>
+      <p class="authors">
+        <span>Gabriele Gavino Pintus<sup>1,2,3</sup></span>
+        <span>Alessio Ansuini<sup>1,2</sup></span>
+      </p>
+      <p class="affiliations">
+        <span><sup>1</sup>University of Trieste</span> <span><sup>2</sup>Area Science Park</span>
+        <span><sup>3</sup>New York University</span>
+      </p>
+      <nav aria-label="Project resources">
+        <a href="https://github.com/GabrielePintus/PixelsToEquations" target="_blank" rel="noopener"
+          ><svg viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 .5a12 12 0 0 0-3.8 23.39c.6.1.82-.26.82-.58v-2.24c-3.34.72-4.04-1.42-4.04-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.1-.74.08-.73.08-.73 1.21.09 1.85 1.25 1.85 1.25 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.62-5.48 5.92.43.38.81 1.11.81 2.24v3.29c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z"
+            /></svg
+          >Code</a
+        >
+        <a href="#demo"
+          ><svg viewBox="0 0 24 24">
+            <rect x="2" y="4" width="20" height="14" rx="2" />
+            <path d="M9 21h6m-5-13 5 3-5 3z" /></svg
+          >Interactive demo</a
+        >
+        <a href="#citation"
+          ><svg viewBox="0 0 24 24">
+            <path
+              d="M9 4H7a2 2 0 0 0-2 2v3q0 3-3 3 3 0 3 3v3a2 2 0 0 0 2 2h2m6 0h2a2 2 0 0 0 2-2v-3q0-3 3-3-3 0-3-3V6a2 2 0 0 0-2-2h-2"
+            /></svg
+          >BibTeX</a
+        >
+      </nav>
+    </header>
+    <main>
+      <figure class="teaser wide">
+        <ol class="stages">
+          <li>
+            <img
+              src="figures/video.svg"
+              alt="Three video frames with blue prey and orange predators."
+            />Input video
+          </li>
+          <li>
+            <img
+              src="figures/features.svg"
+              alt="Schematic of four convolutional stages that map a frame to a 16-dimensional embedding."
+            />Visual encoder
+          </li>
+          <li>
+            <img
+              src="figures/state.svg"
+              alt="One learned orbit in blue over a family of near-circular orbits."
+            />Predictive state
+          </li>
+          <li>
+            <img
+              src="figures/forecast.svg"
+              alt="The two coordinates oscillate over 29 forecast steps."
+            />Symbolic forecast
+          </li>
+        </ol>
+        <figcaption>
+          <strong>Figure 1.</strong> One Lotka–Volterra frame initializes a two-dimensional orbit.
+          The curves show the symbolic forecast over 116 frames. The dots show the coordinates
+          encoded from later images.
+        </figcaption>
+      </figure>
+      <article>
+        <section id="abstract" class="prose abstract">
+          <h2>Abstract</h2>
+          <p>
+            Can we discover equations of motion from video alone? We train a joint-embedding
+            predictive architecture (JEPA) to learn the dynamics of a system in latent space from
+            visual observations. We then use a predictive autoencoder to find the smallest set
+            of state variables that preserves forecast accuracy. Symbolic regression finds
+            equations for the evolution of these variables. Finally, changes of
+            coordinates simplify the equations: we center Lotka–Volterra on its fixed point
+            and separate projectile motion into pairs of position and displacement. Our method selected
+            two state variables for Lotka–Volterra and four for projectile motion. We used
+            controlled image edits to interpret the learned variables in terms of population
+            changes, projectile position, and displacement without relying on simulator labels.
+          </p>
+        </section>
+        <section id="data" class="prose">
+          <h2>Two simulated systems</h2>
+          <p>
+            For each system we simulate 2,500 videos of 128 frames at 30 frames per second,
+            rendered at <span class="math">112 \times 112</span> pixels. We split them into
+            1,750 videos for training, 375 for validation and 375 for testing.
+          </p>
+          <p>
+            <strong>Lotka–Volterra.</strong> Each frame draws one blue dot per prey and one
+            orange dot per predator. The dots are placed at random grid positions that change
+            in every frame, so only the two counts carry information. All videos share the
+            same parameters and start from different populations around the equilibrium.
+          </p>
+          <p>
+            <strong>Projectile motion.</strong> A blue ball flies under constant gravity from a
+            random initial position and velocity. We keep only flights that remain in view
+            for the whole video.
+          </p>
+        </section>
+        <section id="method" class="prose">
+          <h2>Discovering a predictive state</h2>
+          <p>
+            A single frame shows where a projectile is. A second frame reveals how its position
+            changes. How many variables do we need to retain from these images to predict the
+            rest of the trajectory?
+          </p>
+          <h3>Learning dynamics with a JEPA</h3>
+          <p>
+            A shared convolutional encoder <span class="math">E</span> maps each frame to a
+            16-dimensional embedding <span class="math">z_t</span>. The predictor
+            <span class="math">P</span> uses a history of one embedding for Lotka–Volterra and
+            two embeddings for projectile motion. We train the predictor autoregressively over
+            five steps, minimizing the discrepancy between predicted and observed embeddings
+            at each step.
+          </p>
+          <figure class="architecture">
+            <picture>
+              <source media="(max-width: 630px)" srcset="figures/jepa-compact.svg" width="400" height="294" />
+              <img
+                src="figures/jepa.svg"
+                width="760" height="294"
+                alt="The same encoder processes three projectile frames. The predictor uses the first two embeddings to predict the third, which serves as the training target. The prediction error is the sum of squared differences across 16 embedding values."
+              />
+            </picture>
+            <figcaption hidden>
+              In the first of five autoregressive steps, the JEPA
+              uses the embeddings of frames 0 and 4 to predict the embedding of frame 8.
+            </figcaption>
+          </figure>
+          <p>
+            We split training into two stages of equal length. During
+            <em>exploration</em>, an entropy-based regularization loss encourages the embeddings
+            to spread out, while a quadratic penalty limits their magnitude. During
+            <em>exploitation</em>, we retain the entropy term and replace the quadratic penalty
+            with a soft constraint on the total variance of the embeddings. This allows the
+            model to concentrate variance along the directions most useful for prediction.
+          </p>
+          <h3>Compressing the state with a predictive autoencoder</h3>
+          <p>
+            We freeze the visual encoder and sample its embeddings every four video frames. A
+            second encoder <span class="math">C</span> compresses a history of
+            <span class="math">h</span> embeddings into a state <span class="math">q_t</span>
+            with <span class="math">m</span> variables. The configurations shown here use
+            <span class="math">h=1</span> for Lotka–Volterra and <span class="math">h=2</span>
+            for projectile motion. An affine predictor uses the current state to predict the
+            next one without further observations.
+          </p>
+          <div class="math display">
+            q_t = C(z_{t-h+1},\ldots,z_t), \qquad \hat q_{t+1} = A q_t + b.
+          </div>
+          <p>
+            The decoder <span class="math">D</span> reconstructs the original history from
+            <span class="math">q_t</span> and future histories from the predicted states. During
+            training, we check both the states and the decoded histories against their observed
+            counterparts over 16 prediction steps.
+          </p>
+          <figure class="architecture">
+            <picture>
+              <source media="(max-width: 630px)" srcset="figures/autoencoder-compact.svg" width="400" height="306" />
+              <img
+                src="figures/autoencoder.svg"
+                width="760" height="306"
+                alt="Two 16-dimensional embeddings compress into four variables. A shared decoder reconstructs the input history and decodes the predicted state into the next history, which is compared with observations using the sum of squared differences across 32 values."
+              />
+            </picture>
+            <figcaption hidden>
+              <strong>Forecasting from four variables.</strong> The predictive
+              autoencoder compresses the two input embeddings from the JEPA diagram into four variables.
+              The decoder reconstructs the embeddings of frames 0 and 4 from this state (top).
+              After one affine update, the same decoder predicts the embeddings of frames 4
+              and 8 (bottom).
+            </figcaption>
+          </figure>
+          <h3 id="state-dimension">Choosing the state dimension</h3>
+          <p>
+            For each configuration, we compare states with one to eight variables. We average
+            the normalized mean squared forecast error over three training seeds on the
+            validation set. We choose the smallest dimension whose error is within 0.01 of
+            the best score in the validation sweep for that system. This gives
+            <span class="math">m=2</span> for Lotka–Volterra and <span class="math">m=4</span>
+            for projectile motion (Figure 2).
+          </p>
+          <figure class="column-figure">
+            <div class="charts">
+              <div>
+                <h4>Lotka–Volterra</h4>
+                <img
+                  src="figures/lotka_volterra_dimension.svg"
+                  width="370" height="245"
+                  alt="Validation NMSE drops from 1.02 at one variable to 0.00262 at two, then stays near 0.0026 through eight variables."
+                />
+              </div>
+              <div>
+                <h4>Projectile motion</h4>
+                <img
+                  src="figures/projectile_motion_dimension.svg"
+                  width="370" height="245"
+                  alt="Validation NMSE falls from 0.644 at one variable to 0.106 at three and 0.00966 at four, then stays near 0.01."
+                />
+              </div>
+            </div>
+            <figcaption>
+              <strong>Figure 2.</strong> Validation error levels off at two variables for
+              Lotka–Volterra and four for projectile motion. Orange dots mark the selected
+              dimensions. Both plots use the same logarithmic scale for normalized
+              mean squared error (NMSE).
+            </figcaption>
+          </figure>
+          <h3 id="fitting">Fitting the equations</h3>
+          <p>
+            With the encoders frozen, we use symbolic regression (PySR) to learn how the state
+            changes over four video frames. We fit one expression per variable and optimize all
+            expressions jointly. Together they define the update
+            <span class="math">q_{t+1} = q_t + F(q_t)</span>.
+          </p>
+          <p>
+            Starting from the initial state of each training clip, the candidate equations
+            generate a trajectory over 29 steps (116 video frames) without further observations.
+            The search minimizes the mean squared error between the predicted and encoded
+            states across the entire trajectory.
+          </p>
+          <p>
+            We simplify each system by changing coordinates while preserving its predictions.
+            A prime denotes the state four frames later. We round coefficients to three significant
+            figures for display and use full precision for all forecasts.
+          </p>
+          <p>
+            <strong>Lotka–Volterra.</strong> The fitted equations couple two variables through
+            a sine term and a linear update. Centering the coordinates at the learned fixed
+            point, <span class="math">u = q - q_*</span>, removes the constant terms.
+          </p>
+          <div class="display fitted" data-system="lv"></div>
+          <div class="term-key" role="group" aria-label="Equation terms"></div>
+          <p>
+            Near equilibrium, increasing <span class="math">u_0</span> raises the next value of
+            <span class="math">u_1</span>. Increasing <span class="math">u_1</span> has the
+            opposite effect on <span class="math">u_0</span> through the minus sign before the
+            sine. This feedback drives the cycle. Both coordinates mix the two populations.
+          </p>
+          <p>
+            <strong>Projectile motion.</strong> Symbolic regression yields four coupled affine
+            equations. A modal decomposition lets us rewrite them as two independent pairs.
+            In each pair, <span class="math">v_i</span> is the change in
+            <span class="math">r_i</span> over one step.
+          </p>
+          <div class="display fitted" data-system="pm"></div>
+          <div class="term-key" role="group" aria-label="Equation terms"></div>
+          <p>
+            Each step retains 97.2% or 99.4% of the previous displacement, and a constant
+            drift lowers <span class="math">v_i</span> by a fixed amount. The terms in
+            <span class="math">r_i</span> are weak. In the first pair the drift dominates, as
+            for a body under constant acceleration. In the second they add a slow oscillation,
+            about five times longer than the forecast horizon.
+            These effects describe motion along learned directions. We use image edits below
+            to relate them to motion in the video.
+          </p>
+        </section>
+        <section id="results">
+          <div class="prose">
+            <h2>How far can the equations predict?</h2>
+            <p>
+              We evaluate four starting points in each of 375 test videos per system. At every
+              horizon we compute <span class="math">R^2</span> across the 1,500 forecasts for each
+              learned coordinate, then average the coordinate scores. The reference model is the
+              affine predictor trained alongside the autoencoder. Figure 3 shows the accuracy
+              at every horizon, and Table 1 the final step.
+            </p>
+            <figure class="column-figure">
+              <div class="keys"><span>Symbolic equations</span><span>Affine predictor</span></div>
+              <div class="charts">
+                <div>
+                  <h3>Lotka–Volterra</h3>
+                  <img
+                    src="figures/lotka_volterra.svg"
+                    alt="Both models maintain an R squared close to 1 from 4 to 116 frames."
+                  />
+                </div>
+                <div>
+                  <h3>Projectile motion</h3>
+                  <img
+                    src="figures/projectile_motion.svg"
+                    alt="R squared decreases over time and remains above 0.95 at the final step."
+                  />
+                </div>
+              </div>
+              <figcaption>
+                <strong>Figure 3.</strong> Forecast accuracy in the learned coordinates. The vertical
+                axes show <span class="math">R^2</span> on different scales. Both methods perform
+                similarly, with a small advantage for the symbolic equations at the last step.
+              </figcaption>
+            </figure>
+            <table>
+              <caption>
+                <strong>Table 1.</strong> Test <span class="math">R^2</span> 116 frames ahead.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">System</th>
+                  <th scope="col">Frames in</th>
+                  <th scope="col">Variables</th>
+                  <th scope="col">Affine R²</th>
+                  <th scope="col">Symbolic R²</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Lotka–Volterra</th>
+                  <td>1</td>
+                  <td>2</td>
+                  <td>0.9968</td>
+                  <td>0.9973</td>
+                </tr>
+                <tr>
+                  <th scope="row">Projectile motion</th>
+                  <td>2</td>
+                  <td>4</td>
+                  <td>0.9526</td>
+                  <td>0.9544</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section id="meaning">
+          <div class="prose">
+            <h2>What do the variables represent?</h2>
+            <p>
+              Now we want to give the learned variables a physical interpretation without
+              relying on labels. By measuring how the learned state responds to controlled
+              changes in the images, we can rewrite the equations in terms of quantities
+              we can observe in the video.
+            </p>
+            <h3>Lotka–Volterra</h3>
+            <p>
+              Erasing one dot at a time produced two groups of responses that matched the dot
+              colors on all 640 edits across 32 validation videos (Figure 4). We use the average response
+              to each color to measure deviations from equilibrium in units of blue prey
+              (<span class="math">B</span>) and orange predators (<span class="math">O</span>).
+            </p>
+            <figure class="column-figure">
+              <img
+                src="figures/particles.svg"
+                width="422" height="260"
+                alt="The change in the learned state separates into two groups corresponding to the two colors."
+              />
+              <figcaption>
+                <strong>Figure 4.</strong> Change in the learned state when one dot is erased
+                (original minus edited). The responses form two groups that match the dot colors.
+              </figcaption>
+            </figure>
+            <div class="display fitted" data-system="lv" data-view="compact"></div>
+            <div class="term-key" role="group" aria-label="Population interactions near equilibrium"></div>
+            <p>
+              Near equilibrium, one additional prey increases the predicted change in predators
+              by about 0.210 dot units. One additional predator reduces the predicted change in
+              prey by about 0.269. These opposing effects drive the population cycle.
+            </p>
+            <p>
+              The terms <span class="math">\varepsilon_B</span> and
+              <span class="math">\varepsilon_O</span> include each population’s response
+              to its own abundance and the nonlinear part of the fitted sine.
+            </p>
+            <details class="full-equations">
+              <summary>Full Lotka–Volterra equations<span class="fold" aria-hidden="true">⌄</span></summary>
+              <div class="display fitted" data-system="lv" data-view="grounded"></div>
+            </details>
+            <p class="note">
+              All dots have the same size, so these edits cannot distinguish counting from
+              measuring colored area.
+            </p>
+            <h3>Projectile motion</h3>
+            <p>
+              Shifting both frames together changes the ball’s position. Shifting them in
+              opposite directions changes its apparent motion. These two patterns emerged
+              from random image translations (Figure 5). We used them to express the state as position
+              <span class="math">(x,y)</span> and displacement
+              <span class="math">(d_x,d_y)</span> relative to their training means.
+              Across 256 validation videos, correlations with image measurements ranged
+              from 0.970 to 0.997.
+            </p>
+            <figure class="column-figure">
+              <img
+                src="figures/shifts.svg"
+                width="422" height="260"
+                alt="The earlier and later frame weights have the same sign for one pattern and opposite signs for the other."
+              />
+              <figcaption>
+                <strong>Figure 5.</strong> Weights of the earlier and later frame in the two
+                response patterns. Both frames move together in one pattern and in opposite
+                directions in the other. The overall signs are arbitrary.
+              </figcaption>
+            </figure>
+            <div class="display fitted" data-system="pm" data-view="compact"></div>
+            <div class="term-key" role="group" aria-label="Components of projectile motion"></div>
+            <p>
+              Each position changes mainly with the corresponding displacement. The change in
+              displacement measures acceleration. At the mean state, the fitted vertical
+              acceleration is −0.491 pixels per step squared.
+            </p>
+            <p>
+              Each <span class="math">\varepsilon</span> collects the remaining fitted terms in
+              its equation, including any offsets. These terms explain how acceleration varies
+              with position and motion.
+            </p>
+            <details class="full-equations">
+              <summary>Full projectile equations<span class="fold" aria-hidden="true">⌄</span></summary>
+              <div class="display fitted" data-system="pm" data-view="grounded"></div>
+            </details>
+            <table class="acceleration">
+              <caption>
+                <strong>Table 2.</strong> Mean acceleration in pixels per step squared.
+                Positive values point right and up.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Horizontal</th>
+                  <th scope="col">Vertical</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Simulator</th><td>0.000</td><td>−0.478</td></tr>
+                <tr><th scope="row">Video measurements</th><td>−0.013</td><td>−0.459</td></tr>
+                <tr><th scope="row">Fitted equations</th><td>−0.004</td><td>−0.492</td></tr>
+              </tbody>
+            </table>
+            <p>
+              The equations predict a mean downward acceleration about 3% stronger than
+              simulated gravity. The simulator applies constant gravity, while the predicted
+              vertical acceleration varies across the validation sample with a standard
+              deviation of 0.076 pixels per step squared.
+            </p>
+          </div>
+        </section>
+        <section id="demo">
+          <div class="prose">
+            <h2>Interactive experiments</h2>
+            <p>
+              Add or remove prey and predators, or move the projectile in its two frames. The trained
+              networks read the edited images in your browser. The discovered equations then
+              generate the forecast.
+            </p>
+          </div>
+          <figure class="wide live">
+            <div class="tabs">
+              <div class="systems" role="group" aria-label="Select experiment">
+                <button id="lv" aria-pressed="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="7" cy="8" r="3.5" />
+                    <circle cx="16" cy="15" r="4.3" />
+                    <circle cx="5" cy="18" r="1.5" />
+                    <circle cx="17.5" cy="5" r="1.5" /></svg
+                  >Lotka–Volterra
+                </button>
+                <button id="pm" aria-pressed="false">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M2 19Q11 -9 22 19" stroke-dasharray="3 3" />
+                    <circle cx="15" cy="6.8" r="2.7" fill="currentColor" /></svg
+                  >Projectile motion
+                </button>
+              </div>
+              <small id="status" role="status">Loading model</small>
+            </div>
+            <div class="workspace">
+              <section class="panel input">
+                <div class="panelhead">
+                  <h3><span id="inputTitle">Input frame</span></h3>
+                  <button class="reset" id="reset">
+                    <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7" /></svg>Reset
+                  </button>
+                </div>
+                <div id="scene">
+                  <canvas
+                    id="canvas"
+                    width="672"
+                    height="672"
+                    aria-label="Particle input. Use the controls below to adjust populations."
+                  ></canvas>
+                </div>
+                <p class="hint" id="hint"></p>
+                <div id="tools"></div>
+              </section>
+              <section class="panel output">
+                <div class="panelhead">
+                  <h3>Model forecast</h3>
+                  <div class="switch" role="group" aria-label="Forecast view">
+                    <button id="series" aria-pressed="true">Time series</button
+                    ><button id="plane" aria-pressed="false">Phase plane</button>
+                  </div>
+                </div>
+                <div id="legend"></div>
+                <div class="plot">
+                  <svg
+                    id="chart"
+                    role="img"
+                    aria-label="Predicted coordinates over the next 116 frames"
+                  ></svg>
+                </div>
+                <div class="playback">
+                  <button id="play" aria-label="Play forecast"></button>
+                  <input
+                    id="scrub"
+                    aria-label="Forecast step"
+                    type="range"
+                    min="0"
+                    max="29"
+                    value="0"
+                  />
+                  <output id="time" for="scrub"></output>
+                </div>
+              </section>
+            </div>
+            <details id="inside" class="panel" open>
+              <summary>
+                <h3>Inside the model</h3>
+                <span class="fold">⌄</span>
+              </summary>
+              <div id="pipeline">
+                <div>
+                  <h4>Visual embedding</h4>
+                  <div id="bars"></div>
+                  <p id="encoding"></p>
+                </div>
+                <div>
+                  <h4>Initial state</h4>
+                  <div id="state"></div>
+                  <p id="ground"></p>
+                </div>
+                <div>
+                  <h4>Discovered equations</h4>
+                  <div class="switch" id="basis" role="group" aria-label="Equation coordinates">
+                    <button data-view="raw" aria-pressed="false">Raw</button>
+                    <button data-view="simplified" aria-pressed="true">Simplified</button>
+                    <button data-view="grounded" aria-pressed="false">Visually grounded</button>
+                  </div>
+                  <div id="formula"></div>
+                  <div class="term-key" role="group" aria-label="Equation terms"></div>
+                  <p id="interpretation" aria-live="polite"></p>
+                </div>
+              </div>
+            </details>
+            <figcaption>
+              <strong>Figure 6.</strong> Switch coordinates to rewrite the same forecast. The
+              equations display rounded coefficients. The projectile view overlays two observations
+              and anchors the estimated flight path at the current position. Large edits may take
+              the model beyond the examples it saw during training.
+            </figcaption>
+          </figure>
+        </section>
+        <section class="prose" id="citation">
+          <h2>BibTeX</h2>
+          <div class="citation">
+            <button type="button" id="copy">Copy</button>
+            <pre><code id="bib">@unpublished{pintusFromPixelsToEquations,
+  title  = {From Pixels to Equations: Discovering Dynamical Structure
+            in Joint-Embedding Predictive Architectures},
+  author = {Pintus, Gabriele Gavino and Ansuini, Alessio},
+  note   = {Extended abstract submitted to NLDL 2027}
+}</code></pre>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer class="prose">
+      <span>Gabriele Gavino Pintus &amp; Alessio Ansuini · NLDL 2027, Tromsø</span><a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

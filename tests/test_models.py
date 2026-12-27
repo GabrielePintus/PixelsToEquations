@@ -5,7 +5,7 @@ import pytest
 import torch
 from torch import nn
 
-from pixels_to_equations.models import FEReg, SteinSoftBudget
+from pixels_to_equations.models import FEReg, MLPPredictor, SteinSoftBudget
 from pixels_to_equations.models.jepa import JEPA
 
 
@@ -141,3 +141,27 @@ def test_two_phase_schedule_and_boundary():
     assert sched.lr_lambdas[0](11000) * 5e-4 == pytest.approx(
         1e-5 + 9e-5 * (1 + math.cos(math.pi * 3000 / 11999)) / 2
     )
+
+
+@pytest.mark.parametrize("k", [2, 3])
+def test_predictor_slides_over_predictions_only(k):
+    predictor = MLPPredictor(2, [], history_size=k, output_std=0)
+    with torch.no_grad():
+        predictor.network[0].bias.fill_(0.25)
+    model = JEPA(nn.Identity(), predictor, FEReg())
+    inputs = []
+    predictor.register_forward_pre_hook(lambda module, args: inputs.append(args[0]))
+    clips = torch.arange((k + 5) * 2).reshape(1, k + 5, 2).float().requires_grad_()
+    z, pred = model(clips)
+    expected = z[:, k - 1 : k] + 0.25 * torch.arange(1, 6)[None, :, None]
+    torch.testing.assert_close(pred, expected)
+    sequence = torch.cat((z[:, :k], expected), 1)
+    for i in range(5):
+        torch.testing.assert_close(inputs[i], sequence[:, i : i + k].flatten(1))
+    model.on_validation_epoch_start()
+    model.validation_step(clips, 0)
+    torch.testing.assert_close(model.targets[0], z[:, k:])
+    torch.testing.assert_close(model.persistence[0], (z[:, k - 1 : k] - z[:, k:]).square().mean(-1))
+    pred[:, -1].sum().backward()
+    assert clips.grad[:, k - 1].abs().sum() > 0
+    assert clips.grad[:, k:].count_nonzero() == 0

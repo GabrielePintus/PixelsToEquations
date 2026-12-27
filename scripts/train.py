@@ -33,9 +33,26 @@ def configure_run(config):
     horizon = "direct" if mode == "direct" else f"ar{data.rollout_steps}"
     if data.frame_skip != 1:
         horizon += f"-skip{data.frame_skip}"
+    history = model.predictor.init_args.get("history_size", 1)
+    feature_difference = model.encoder.init_args.get("feature_difference", False)
     if not params.name:
-        params.name = f"{encoder}-{width}-{horizon}-{regularizer}-seed{config.seed_everything}"
+        label = encoder
+        if history > 1:
+            label += f"-history{history}"
+        if data.context_frames > 1:
+            label += f"-ctx{data.context_frames}"
+        if model.encoder.init_args.get("frame_difference", False):
+            label += "-diff"
+        if feature_difference:
+            label += "-featurediff"
+        params.name = f"{label}-{width}-{horizon}-{regularizer}-seed{config.seed_everything}"
     tags = [encoder, regularizer, mode, width]
+    if history > 1:
+        tags.append(f"history{history}")
+    if feature_difference:
+        tags.append("feature_difference")
+    if data.context_frames > 1:
+        tags.append(f"context{data.context_frames}")
     params.tags = list(dict.fromkeys([*(params.get("tags") or []), *tags]))
 
 

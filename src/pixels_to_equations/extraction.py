@@ -43,6 +43,7 @@ def extract(
         "sha256": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
         "dtype": "bfloat16",
         "context_frames": data["context_frames"],
+        "frame_skip": data.get("frame_skip", 1),
         "shapes": {},
     }
     for split in ("train", "val", "test"):
@@ -50,6 +51,7 @@ def extract(
             root or data["root"],
             split,
             context_frames=data["context_frames"],
+            frame_skip=metadata["frame_skip"],
             rollout_steps=0,
             packed=torch.device(device).type == "cuda" and data.get("jpeg_decode", "cpu") == "auto",
         )
@@ -74,7 +76,7 @@ def extract(
                 "latents": latents,
                 "trajectory_id": ids,
                 "family_id": ids // clips.replicas,
-                "frame_id": torch.arange(data["context_frames"] - 1, clips.steps),
+                "frame_id": torch.from_numpy(clips.frame_ids),
             },
             out / f"{split}.safetensors",
         )

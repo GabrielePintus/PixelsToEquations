@@ -1,0 +1,74 @@
+# First case of the predictor ablation. The launcher resolves each run.
+seed_everything: 0
+
+trainer:
+  # Fit only the reducer on frozen JEPA observations.
+  default_root_dir: outputs/reduction/ablation
+  accelerator: auto
+  devices: 1
+  precision: 32-true
+  max_steps: 5000
+  max_epochs: -1
+  gradient_clip_val: 1.0
+
+  # Score 30-step autonomous forecasts every 250 optimizer updates.
+  val_check_interval: 250
+  check_val_every_n_epoch: null
+  num_sanity_val_steps: 0
+  log_every_n_steps: 25
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args:
+      project: PixelsToEquations
+      group: lotka_volterra
+      job_type: predictor_ablation
+      tags: [reduction, predictor_ablation]
+      log_model: false
+
+  # Choose by new-frame error alone. Keep the final weights as well.
+  callbacks:
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: best
+        monitor: val/forecast_nmse
+        mode: min
+        save_on_train_epoch_end: false
+        enable_version_counter: false
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: last
+        save_on_train_epoch_end: false
+        enable_version_counter: false
+
+    # Fit the affine approximation on training states only.
+    - class_path: pixels_to_equations.evaluation.reduction.PredictorDiagnostics
+
+model:
+  # Fixed encoder and decoder. Only the residual predictor varies within a system.
+  encoder: mlp
+  predictor: linear
+  input_dim: 16
+  latent_dim: 2
+  hidden_dim: 64
+  predictor_dim: 2  # Ignored for affine models. The launcher sets ratio × M for MLPs.
+  whiten_input: true
+
+  # Reconstruct the full history at h=0,...,16 from one initial state.
+  reconstruction_weight: 1.0
+  prediction_weight: 1.0
+  whitening_weight: 1.0
+
+  # AdamW applies decay to weights and biases. The predictor can override it.
+  lr: 0.001
+  weight_decay: 1.0e-4
+  predictor_weight_decay: 1.0e-4
+
+data:
+  # No Lance data or physical labels are needed.
+  cache: outputs/lotka_volterra/1250ecacb6/latents/webp_last
+  context_frames: 1
+  frame_skip: 4
+  horizon: 16
+  eval_horizon: 30
+  batch_size: 512
+  seed: 0

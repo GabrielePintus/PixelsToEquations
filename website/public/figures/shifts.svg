@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 422 260" font-family="Georgia,serif" fill="#263549"><g font-family="Arial,sans-serif" fill="#44556b" font-size="13">
+<polyline points="54.00,210.00 405.00,210.00" fill="none" stroke="#e2e8ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="46" y="214" text-anchor="end">-1.0</text>
+<polyline points="54.00,163.00 405.00,163.00" fill="none" stroke="#e2e8ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="46" y="167" text-anchor="end">-0.5</text>
+<polyline points="54.00,116.00 405.00,116.00" fill="none" stroke="#b5c3d6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="46" y="120" text-anchor="end">0.0</text>
+<polyline points="54.00,69.00 405.00,69.00" fill="none" stroke="#e2e8ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="46" y="73" text-anchor="end">0.5</text>
+<polyline points="54.00,22.00 405.00,22.00" fill="none" stroke="#e2e8ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="46" y="26" text-anchor="end">1.0</text>
+<polyline points="90.00,182.43 355.00,49.50" fill="none" stroke="#235bb6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="90.00" cy="182.43" r="5" fill="#235bb6"/>
+<circle cx="355.00" cy="49.50" r="5" fill="#235bb6"/>
+<polyline points="90.00,49.50 355.00,49.57" fill="none" stroke="#e07536" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="90.00" cy="49.50" r="5" fill="#e07536"/>
+<circle cx="355.00" cy="49.57" r="5" fill="#e07536"/>
+<text x="90" y="229" text-anchor="middle">Earlier frame</text>
+<text x="355" y="229" text-anchor="middle">Later frame</text>
+<text x="222" y="39" text-anchor="middle" fill="#e07536">Shared shift</text>
+<text x="254" y="138" fill="#235bb6">Relative shift</text>
+<text x="12" y="116" transform="rotate(-90 12 116)" text-anchor="middle">Shift weight</text>
+</g></svg>

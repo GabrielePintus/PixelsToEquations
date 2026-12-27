@@ -25,7 +25,6 @@ trainer:
       project: PixelsToEquations
       group: projectile_motion
       job_type: train
-      name: cnn-ctx2-diff-z16-ar5-fereg-steinsoftbudget-seed0
       tags: [context2, frame_difference, exploration, exploitation, fereg, steinsoftbudget]
       log_model: false
 
@@ -125,7 +124,7 @@ data:
   num_workers: 4
   pin_memory: true
 
-  # Each predictor step advances by frame_skip frames.
+  # frame_skip spaces both context frames and prediction steps.
   # Set rollout_steps to 1 for direct prediction.
   context_frames: 2
   frame_skip: 1

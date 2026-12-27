@@ -49,6 +49,14 @@ def test_projectile_dataset(tmp_path):
     root = tmp_path / "ball"
     generate(cfg | {"families": 8, "steps": 12, "workers": 2, "output": str(root)})
     clips = Clips(root, "train", context_frames=2, rollout_steps=5)
+    spaced = Clips(root, "train", context_frames=2, frame_skip=4, rollout_steps=1)
+    assert spaced.windows == 4
+    np.testing.assert_array_equal(spaced.offsets, [[0, 4], [4, 8]])
+    dense = Clips(root, "train", context_frames=2, frame_skip=4, rollout_steps=0)
+    np.testing.assert_array_equal(dense.frame_ids, np.arange(4, 12))
+    assert (spaced[3][1] == dense[7][0]).all()
+    with pytest.raises(ValueError, match="Invalid temporal window"):
+        Clips(root, "train", context_frames=2, frame_skip=4, rollout_steps=2)
     clip = clips[0]
     assert clip.shape == (6, 6, 112, 112)
     assert (clip[:-1, 3:] == clip[1:, :3]).all()
@@ -91,3 +99,36 @@ def test_two_frame_encoder_single_state_predictor(variant):
     torch.testing.assert_close(
         torch.stack(inputs, 1), torch.cat([states[:, :1], predictions[:, :-1]], 1)
     )
+
+
+@pytest.mark.parametrize("context", [2, 3])
+@pytest.mark.parametrize("difference", [False, True])
+def test_late_fusion_sliding_targets(context, difference):
+    path = CONFIG.parents[1] / "training/projectile_motion_late_fusion.yaml"
+    params = yaml.safe_load(path.read_text())["model"]
+    params["encoder"]["init_args"].update(context_frames=context, feature_difference=difference)
+    for key in ("encoder", "predictor", "regularizer", "exploitation_regularizer"):
+        params[key] = instantiate_class((), params[key])
+    model = JEPA(**params)
+    encoder = model.encoder
+    frames = torch.randint(256, (2, context + 5, 3, 112, 112), dtype=torch.uint8)
+    clips = torch.stack([frames[:, i : i + context].flatten(1, 2) for i in range(6)], dim=1)
+    calls = []
+    hook = encoder.frame_encoder.register_forward_pre_hook(
+        lambda _, args: calls.append(len(args[0]))
+    )
+    states, pred = model(clips)
+    hook.remove()
+    assert calls == [2 * (context + 5)]
+    assert states.shape == (2, 6, 16) and pred.shape == (2, 5, 16)
+    with torch.no_grad():
+        independent = encoder(clips.flatten(0, 1).float() / 255).reshape_as(states)
+        torch.testing.assert_close(states, independent)
+        h = encoder.frame_encoder(frames[0, :context].float() / 255)
+        parts = [h[-1]] + [h[i] - h[i - 1] for i in range(context - 1, 0, -1)]
+        expected = torch.cat(parts) if difference else h.flatten()
+        torch.testing.assert_close(states[0, 0], encoder.fusion(expected))
+    (states[:, 1:] - pred).square().mean().backward()
+    for module in (encoder.frame_encoder, encoder.fusion, model.predictor):
+        grad = next(module.parameters()).grad
+        assert torch.isfinite(grad).all() and grad.abs().sum() > 0

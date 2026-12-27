@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 245" font-family="Georgia,serif" fill="#263549"><g font-family="Arial,sans-serif" fill="#44556b" font-size="14">
+<polyline points="69.00,18.00 356.00,18.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="59" y="23.0" text-anchor="end">10⁰</text>
+<polyline points="69.00,76.00 356.00,76.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="59" y="81.0" text-anchor="end">10⁻¹</text>
+<polyline points="69.00,134.00 356.00,134.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="59" y="139.0" text-anchor="end">10⁻²</text>
+<polyline points="69.00,192.00 356.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<text x="59" y="197.0" text-anchor="end">10⁻³</text>
+<text x="14" y="105" transform="rotate(-90 14 105)" text-anchor="middle">Validation NMSE</text>
+<text x="212" y="238" text-anchor="middle">State dimension</text>
+<polyline points="69.00,18.00 69.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="110.00,18.00 110.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="151.00,18.00 151.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="192.00,18.00 192.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="233.00,18.00 233.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="274.00,18.00 274.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="315.00,18.00 315.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="356.00,18.00 356.00,192.00" fill="none" stroke="#dde5ef" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="69.00,17.48 110.00,167.73 151.00,168.20 192.00,167.77 233.00,168.02 274.00,167.54 315.00,168.65 356.00,168.07" fill="none" stroke="#235bb6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="69" y="214" text-anchor="middle">1</text>
+<circle cx="69.00" cy="17.48" r="3.8" fill="#235bb6"/>
+<text x="110" y="214" text-anchor="middle">2</text>
+<circle cx="110.00" cy="167.73" r="3.8" fill="#235bb6"/>
+<text x="151" y="214" text-anchor="middle">3</text>
+<circle cx="151.00" cy="168.20" r="3.8" fill="#235bb6"/>
+<text x="192" y="214" text-anchor="middle">4</text>
+<circle cx="192.00" cy="167.77" r="3.8" fill="#235bb6"/>
+<text x="233" y="214" text-anchor="middle">5</text>
+<circle cx="233.00" cy="168.02" r="3.8" fill="#235bb6"/>
+<text x="274" y="214" text-anchor="middle">6</text>
+<circle cx="274.00" cy="167.54" r="3.8" fill="#235bb6"/>
+<text x="315" y="214" text-anchor="middle">7</text>
+<circle cx="315.00" cy="168.65" r="3.8" fill="#235bb6"/>
+<text x="356" y="214" text-anchor="middle">8</text>
+<circle cx="356.00" cy="168.07" r="3.8" fill="#235bb6"/>
+<circle cx="110.00" cy="167.73" r="8" fill="white"/>
+<circle cx="110.00" cy="167.73" r="6" fill="#e07536"/>
+</g></svg>

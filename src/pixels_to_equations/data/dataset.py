@@ -52,12 +52,15 @@ class Clips(Dataset):
         self.steps = cfg["steps"]
         self.replicas = cfg["replicas"]
         self.videos = np.flatnonzero(np.repeat(self.metadata["splits"], self.replicas) == split)
-        self.windows = self.steps - context_frames - frame_skip * rollout_steps + 1
+        context_span = (context_frames - 1) * frame_skip
+        self.windows = self.steps - context_span - frame_skip * rollout_steps
         if min(context_frames, frame_skip, self.windows, len(self.videos)) < 1 or rollout_steps < 0:
             raise ValueError("Invalid temporal window or empty split")
-        self.offsets = np.arange(rollout_steps + 1)[:, None] * frame_skip + np.arange(
-            context_frames
-        )
+        self.offsets = (
+            np.arange(rollout_steps + 1)[:, None] + np.arange(context_frames)
+        ) * frame_skip
+        # Each state is timestamped at the end of its input context.
+        self.frame_ids = np.arange(self.windows) + context_span
         self.frames = None
 
     def __len__(self):

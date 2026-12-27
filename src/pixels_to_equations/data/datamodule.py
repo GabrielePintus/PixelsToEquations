@@ -32,9 +32,12 @@ class VideoData(L.LightningDataModule):
         cuda = self.trainer.strategy.root_device.type == "cuda"
         self.packed = cuda and h.jpeg_decode == "auto"
 
+        # Clips counts transitions, including those inside the observed history.
+        transitions = self.trainer.lightning_module.predictor_context - 1 + h.rollout_steps
+
         def clips(split):
             return Clips(
-                h.root, split, h.context_frames, h.frame_skip, h.rollout_steps, packed=self.packed
+                h.root, split, h.context_frames, h.frame_skip, transitions, packed=self.packed
             )
 
         self.training = clips("train")

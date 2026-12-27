@@ -47,21 +47,29 @@ class JEPA(L.LightningModule):
         self.exploitation_regularizer = exploitation_regularizer
         self.encoder = encoder
         self.predictor = predictor
+        self.predictor_context = getattr(predictor, "history_size", 1)
         self.regularizer = regularizer
 
     def forward(self, clips):
         b, t = clips.shape[:2]
-        z = self.encoder(clips.flatten(0, 1).float() / 255).reshape(b, t, -1)
-        state = z[:, 0]
+        if hasattr(self.encoder, "encode_clip"):
+            z = self.encoder.encode_clip(clips)
+        else:
+            z = self.encoder(clips.flatten(0, 1).float() / 255).reshape(b, t, -1)
+        k = self.predictor_context
+        if t <= k:
+            raise ValueError("A clip must contain predictor history and at least one target")
+        history = list(z[:, :k].unbind(1))
         predictions = []
-        for _ in range(t - 1):
-            state = self.predictor(state)
+        for _ in range(t - k):
+            state = self.predictor(torch.cat(history, dim=-1) if k > 1 else history[0])
             predictions.append(state)
+            history = history[1:] + [state]
         return z.float(), torch.stack(predictions, 1).float()
 
     def training_step(self, batch, batch_idx):
         z, pred = self(batch)
-        mse = (pred - z[:, 1:]).square().mean()
+        mse = (pred - z[:, self.predictor_context :]).square().mean()
         exploiting = self.is_exploiting(self.global_step)
         regularizer = self.exploitation_regularizer if exploiting else self.regularizer
         weight = self.hparams.exploitation_weight if exploiting else self.hparams.weight
@@ -112,12 +120,14 @@ class JEPA(L.LightningModule):
 
     def validation_step(self, batch, batch_idx):
         z, pred = self(batch)
-        target = z[:, 1:]
+        k = self.predictor_context
+        target = z[:, k:]
+        previous = z[:, k - 1 : -1]
         self.targets.append(target)
         self.errors.append((pred - target).square().mean(-1))
-        self.persistence.append((z[:, :1] - target).square().mean(-1))
-        self.displacements.append((target - z[:, :-1]).norm(dim=-1))
-        self.cosines.append(nn.functional.cosine_similarity(target, z[:, :-1], dim=-1))
+        self.persistence.append((z[:, k - 1 : k] - target).square().mean(-1))
+        self.displacements.append((target - previous).norm(dim=-1))
+        self.cosines.append(nn.functional.cosine_similarity(target, previous, dim=-1))
 
     def on_validation_epoch_end(self):
         if not self.targets:

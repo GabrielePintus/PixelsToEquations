@@ -1,0 +1,84 @@
+# Frozen 112x112 JEPA, two-frame history, seed 0.
+seed_everything: 0
+
+trainer:
+  # Train only the new reduction networks.
+  default_root_dir: outputs/reduction/projectile_motion
+  accelerator: auto
+  devices: 1
+  precision: 32-true
+  max_steps: 5000
+  max_epochs: -1
+  gradient_clip_val: 1.0
+
+  # Evaluate all validation windows at fixed step intervals.
+  val_check_interval: 250
+  check_val_every_n_epoch: null
+  num_sanity_val_steps: 0
+
+  # One scalar-only W&B run per encoder and predictor combination.
+  log_every_n_steps: 25
+  logger:
+    class_path: lightning.pytorch.loggers.WandbLogger
+    init_args:
+      project: PixelsToEquations
+      group: projectile_motion
+      job_type: reduction
+      tags: [reduction, predictive_autoencoder, history2]
+      log_model: false
+
+  callbacks:
+    # Select by decoded future embedding error, independently of physical labels.
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: best
+        monitor: val/future_mse
+        mode: min
+        save_on_train_epoch_end: false
+        enable_version_counter: false
+
+    # Refresh the latest weights at every validation, even when the score worsens.
+    - class_path: lightning.pytorch.callbacks.ModelCheckpoint
+      init_args:
+        filename: last
+        save_on_train_epoch_end: false
+        enable_version_counter: false
+
+    # Compare linear probes on raw pairs, joint PCA and the reduced coordinates.
+    - class_path: pixels_to_equations.evaluation.reduction.ReductionDiagnostics
+      init_args:
+        twonn_samples: 4096
+
+model:
+  # The comparison command varies these two fields independently.
+  encoder: linear
+  predictor: linear
+
+  # The fixed bottleneck uses the pair TwoNN estimate of 3.95 at 65,536 samples.
+  input_dim: 32
+  latent_dim: 4
+  hidden_dim: 64
+  predictor_dim: 32
+
+  # Condition the encoder input on all 32 train-only PCs. Keep targets in JEPA units.
+  whiten_input: true
+
+  # Autoregressive objective and batch centering / covariance penalty.
+  reconstruction_weight: 1.0
+  prediction_weight: 1.0
+  future_weight: 1.0
+  whitening_weight: 1.0
+
+  # AdamW with no weight decay.
+  lr: 0.001
+
+data:
+  # Dense frozen embeddings and matching Lance data for validation probes.
+  cache: outputs/projectile_motion/9f27fc980e/latents/last
+  root: data/projectile_motion
+
+  # (0, 4) -> (4, 8) -> ... -> (64, 68). Identical shuffle across variants.
+  frame_skip: 4
+  horizon: 16
+  batch_size: 512
+  seed: 0
